@@ -84,7 +84,7 @@ uses
   IniFiles;{for saving and loading settings}
 
 const
-  astap_version='2026.11.12';  //  astap_version := {$I %DATE%} + ' ' + {$I %TIME%};
+  astap_version='2026.11.29';  //  astap_version := {$I %DATE%} + ' ' + {$I %TIME%};
 type
   tshapes = record //a shape and it positions
               shape : Tshape;
@@ -2976,7 +2976,7 @@ end;
 function fits_file_name(inp : string): boolean; {fits file name?}
 begin
   inp:=uppercase(extractfileext(inp));
-  result:=((inp='.FIT') or (inp='.FITS') or (inp='.FTS') or (inp='.WCS'));{wcs for telescope tab}
+  result:=((inp='.FIT') or (inp='.FITS') or (inp='.FTS')  or (inp='.FZ') or (inp='.WCS'));{wcs for telescope tab}
 end;
 
 function fits_tiff_file_name(inp : string): boolean; {fits or tiff file name?}
@@ -9785,6 +9785,8 @@ begin
       dum:=Sett.ReadString('stack','contour_grid',''); if dum<>'' then stackmenu1.detection_grid1.text:=dum;
       groupsizeStr:=Sett.ReadString('stack','groupsize','');
 
+      c:=Sett.ReadInteger('stack','vizier',0); stackmenu1.vizier_server1.itemindex:=c;
+      c:=Sett.ReadInteger('stack','simbad',0); stackmenu1.simbad_server1.itemindex:=c;
 
 
       obscode:=Sett.ReadString('aavso','obscode',''); {photometry}
@@ -10212,6 +10214,10 @@ begin
       sett.writestring('stack','contour_sd',stackmenu1.contour_sigma1.text);
       sett.writestring('stack','contour_grid',stackmenu1.detection_grid1.text);
       sett.writestring('stack','groupsize',groupsizeStr);//stacking in tab photmetry
+
+      sett.writeInteger('stack','vizier',stackmenu1.vizier_server1.itemindex);
+      sett.writeInteger('stack','simbad',stackmenu1.simbad_server1.itemindex);
+
 
       sett.writestring('aavso','obscode',obscode);
       sett.writeInteger('aavso','delim_pos',delim_pos);
@@ -16496,6 +16502,11 @@ var
         if pos('-',copy(regel,ra3+1,3))>0 then sign:=-1 else sign:=+1;
       end;
 begin
+  if length(info)<5 then
+  begin
+    memo2_message('█ █ █ █ █ █ Check internet connection or select an other Simbad server in tab settings █ █ █ █ █ █');
+    exit;
+  end;
   m:=0;//default unknown magnitude;
   slist := TStringList.Create;
   deepstring.clear;
@@ -16711,7 +16722,6 @@ begin
   mainform1.image1.Canvas.brush.Style:=bsClear;
 
   str(abs(object_decM*180/pi) :3:10,dec8);
-  if object_decM>=0 then sgn:='+'  else sgn:='-';
   if object_decM>=0 then sgn:='%2B'{+}  else sgn:='%2D'{-} ;
 
   str(abs(object_raM*180/pi) :3:10,ra8);
@@ -16720,7 +16730,8 @@ begin
   begin
     x1:=(stopX+startX) div 2;
     y1:=(stopY+startY) div 2;
-    url:='http://simbad.u-strasbg.fr/simbad/sim-sam?submit=submit+query&maxObject=1000&Criteria=(maintype!=*)'+'%26+region(box,'+ra8+sgn+dec8+',+'+floattostr4(ang_w)+'s+'+floattostr4(ang_h)+'s)&OutputMode=LIST&output.format=ASCII';
+    url:=stackmenu1.simbad_server1.text+'/simbad/sim-sam?submit=submit+query&maxObject=1000&Criteria=(maintype!=*)'+'%26+region(box,'+ra8+sgn+dec8+',+'+floattostr4(ang_w)+'s+'+floattostr4(ang_h)+'s)&OutputMode=LIST&output.format=ASCII';
+ //   url:='http://simbad.u-strasbg.fr/simbad/sim-sam?submit=submit+query&maxObject=1000&Criteria=(maintype!=*)'+'%26+region(box,'+ra8+sgn+dec8+',+'+floattostr4(ang_w)+'s+'+floattostr4(ang_h)+'s)&OutputMode=LIST&output.format=ASCII';
     plot_simbad(get_http(url));
     Screen.Cursor:=crDefault;
     exit;
@@ -16734,7 +16745,8 @@ begin
 
     x1:=(stopX+startX) div 2;
     y1:=(stopY+startY) div 2;
-    url:='http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=10000&Gmag=<'+trim(annotation_magn);
+    url:=stackmenu1.vizier_server1.text+'/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=10000&Gmag=%3C'+trim(annotation_magn); //send < as %3C
+//    url:='http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=10000&Gmag=%3C'+trim(annotation_magn); //send < as %3C
     plot_vizier(get_http(url),magn_type);
     Screen.Cursor:=crDefault;
     exit;
@@ -16745,7 +16757,8 @@ begin
   begin
     x1:=(stopX+startX) div 2;
     y1:=(stopY+startY) div 2;
-    url:='http://simbad.u-strasbg.fr/simbad/sim-sam?submit=submit+query&maxObject=1000&Criteria=(maintype='+maintype+')'+'%26+region(box,'+ra8+sgn+dec8+',+'+floattostr4(ang_w)+'s+'+floattostr4(ang_h)+'s)&OutputMode=LIST&output.format=ASCII';
+    url:=stackmenu1.simbad_server1.text+'/simbad/sim-sam?submit=submit+query&maxObject=1000&Criteria=(maintype='+maintype+')'+'%26+region(box,'+ra8+sgn+dec8+',+'+floattostr4(ang_w)+'s+'+floattostr4(ang_h)+'s)&OutputMode=LIST&output.format=ASCII';
+//    url:='http://simbad.u-strasbg.fr/simbad/sim-sam?submit=submit+query&maxObject=1000&Criteria=(maintype='+maintype+')'+'%26+region(box,'+ra8+sgn+dec8+',+'+floattostr4(ang_w)+'s+'+floattostr4(ang_h)+'s)&OutputMode=LIST&output.format=ASCII';
     plot_simbad(get_http(url));
     Screen.Cursor:=crDefault;
     exit;
@@ -16756,7 +16769,9 @@ begin
   begin
     x1:=(stopX+startX) div 2;
     y1:=(stopY+startY) div 2;
-    url:='http://simbad.u-strasbg.fr/simbad/sim-sam?submit=submit+query&maxObject=1000&Criteria=(maintype=*)'+'%26+region(box,'+ra8+sgn+dec8+',+'+floattostr4(ang_w)+'s+'+floattostr4(ang_h)+'s)&OutputMode=LIST&output.format=ASCII';
+
+    url:=stackmenu1.simbad_server1.text+'/simbad/sim-sam?submit=submit+query&maxObject=1000&Criteria=(maintype=*)'+'%26+region(box,'+ra8+sgn+dec8+',+'+floattostr4(ang_w)+'s+'+floattostr4(ang_h)+'s)&OutputMode=LIST&output.format=ASCII';
+//    url:='http://simbad.u-strasbg.fr/simbad/sim-sam?submit=submit+query&maxObject=1000&Criteria=(maintype=*)'+'%26+region(box,'+ra8+sgn+dec8+',+'+floattostr4(ang_w)+'s+'+floattostr4(ang_h)+'s)&OutputMode=LIST&output.format=ASCII';
 //    http://simbad.u-strasbg.fr/simbad/sim-sam?submit=submit+query&maxObject=1000&Criteria=(Vmag<15+|+Bmag<15+)%26+region(box,60.2175d%2B25.5763d,+32.3592m+38.5229m)&OutputMode=LIST&output.format=ASCII'
     plot_simbad(get_http(url));
     Screen.Cursor:=crDefault;
@@ -16767,7 +16782,10 @@ begin
   if sender=mainform1.gaia_star_position1 then //Browser Gaia stars
   begin
     plot_the_annotation(stopX+1,stopY+1,startX+1,startY+1,0,'');{rectangle, +1 to fits coordinates}
-    url:='http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=Source,RA_ICRS,DE_ICRS,Plx,pmRA,pmDE,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=300&Gmag=<23';
+
+    url:=stackmenu1.vizier_server1.text+'/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=Source,RA_ICRS,DE_ICRS,Plx,pmRA,pmDE,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=300&Gmag=%3C23'; //send < as %3C
+    //url:='http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=Source,RA_ICRS,DE_ICRS,Plx,pmRA,pmDE,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=300&Gmag=%3C23'; //send < as %3C
+
     //http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=Source,RA_ICRS,DE_ICRS,pmRA,pmDE,Gmag,BPmag,RPmag&-c=86.5812345-10.3456,bm=1x1&-out.max=1000000&BPmag=%3C21.5
     //http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=Source,RA_ICRS,DE_ICRS,pmRA,pmDE,Gmag,BPmag,RPmag&-c=86.5812345-10.3456,bm=2x2&-out.max=1000000&BPmag=%3C21.5
   end
@@ -16779,7 +16797,9 @@ begin
     x1:=(stopX+startX) div 2;
     y1:=(stopY+startY) div 2;
     plot_the_circle(x1-radius,y1-radius,x1+radius,y1+radius);
-    url:='http://simbad.u-strasbg.fr/simbad/sim-coo?Radius.unit=arcsec&Radius='+floattostr6(max(ang_w,ang_h)/2)+'&Coord='+ra8+'d'+sgn+dec8+'d&OutputMode=LIST&output.format=HTML';
+
+    url:=stackmenu1.simbad_server1.text+'/simbad/sim-coo?Radius.unit=arcsec&Radius='+floattostr6(max(ang_w,ang_h)/2)+'&Coord='+ra8+'d'+sgn+dec8+'d&OutputMode=LIST&output.format=HTML';
+//  url:='http://simbad.u-strasbg.fr/simbad/sim-coo?Radius.unit=arcsec&Radius='+floattostr6(max(ang_w,ang_h)/2)+'&Coord='+ra8+'d'+sgn+dec8+'d&OutputMode=LIST&output.format=HTML';
     //  url:='http://simbad.u-strasbg.fr/simbad/sim-coo?Radius.unit=arcsec&Radius=0.4692&Coord=195.1060d28.1998d
   end
   else

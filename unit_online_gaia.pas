@@ -235,7 +235,6 @@ var
 begin
   result:=false;
   str(abs(telescope_dec*180/pi) :3:10,dec8);
-  if telescope_dec>=0 then sgn:='+'  else sgn:='-';
   if telescope_dec>=0 then sgn:='%2B'{+}  else sgn:='%2D'{-} ;
   str(abs(telescope_ra*180/pi) :3:10,ra8);
   esc_pressed:=false;
@@ -255,10 +254,20 @@ begin
     if search_field*180/pi>=3.5 then
       memo2_message('Warning, for this large FOV the star retrieval from Vizier will likely take minutes or fail!!!');
 
-    url:='http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=200000&BPmag=<'+mag_lim;
+    url:=stackmenu1.vizier_server1.text+'/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=200000&BPmag=%3C'+mag_lim;  //send < as %3C
+    //url:='http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=200000&BPmag=%3C'+mag_lim; //send < as %3C
        // http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c=41.9723905228%2B15.5128350596&-c.bs=9968.171892/9968.171892&-out.max=200000&BPmag=<16.90
 
     // see also https://vizier.cds.unistra.fr/doc/asu-summary.htx
+
+{    url := 'http://vizier.cfa.harvard.edu/viz-bin/asu-txt?-source=I/355/Gaiadr3'
+         + '&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag'
+         + '&-c=28.1799982178%2B36.1424597760'
+         + '&-c.bs=9968.773643/9968.773643'
+         + '&-out.max=200000'
+         + '&BPmag=%3C15.70';
+ }
+
     slist.Text := get_http(url);//move info to Tstringlist
     application.processmessages;
     if esc_pressed then
@@ -266,7 +275,10 @@ begin
       exit;//jump to finally and slist.free there
     end;
     if slist.count<=31 then
-      memo2_message('List received is empthy! url: '+url)
+    begin
+      memo2_message('List received is empthy! url: '+url);
+      memo2_message('█ █ █ █ █ █ Check internet connection or select an other Vizier server in tab settings █ █ █ █ █ █');
+    end
     else
     begin
       memo2_message('About '+inttostr(slist.count-31)+' stars downloaded.');
