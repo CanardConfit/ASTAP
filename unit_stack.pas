@@ -48,6 +48,11 @@ type
     add_bias1: TCheckBox;
     add_noise1: TButton;
     add_substract1: TComboBox;
+    Label36: TLabel;
+    Label68: TLabel;
+    Label80: TLabel;
+    Label81: TLabel;
+    vizier_server1: TComboBox;
     add_time1: TCheckBox;
     add_valueB1: TEdit;
     add_valueG1: TEdit;
@@ -90,6 +95,7 @@ type
     results_split_files1: TMenuItem;
     results_combine_files1: TMenuItem;
     Separator17: TMenuItem;
+    Tab_setting1: TTabSheet;
     use_starnet2_1: TCheckBox;
     starnet_split1: TMenuItem;
     Separator16: TMenuItem;
@@ -107,6 +113,7 @@ type
     Separator15: TMenuItem;
     star_colour_smooth1: TCheckBox;
     remove_comet_remnant1: TCheckBox;
+    simbad_server1: TComboBox;
     with_auid_only1: TCheckBox;
     gradient_filter_factor1: TComboBox;
     GroupBox24: TGroupBox;
