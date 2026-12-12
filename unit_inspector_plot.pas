@@ -1604,7 +1604,9 @@ begin
    update_integer(mainform1.memo1.lines,'NAXIS2  =',' / length of y axis                               ' ,head.height);
 
    if head.cd1_1<>0 then {remove solution}
-     remove_solution(false {keep wcs});
+     remove_solution(mainform1.memo1.lines,head,false {keep wcs});
+
+
 
    update_text(mainform1.memo1.lines,'COMMENT A','  Aberration view '+filename2);
 

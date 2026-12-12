@@ -43,7 +43,7 @@ uses
 
 
 var {################# initialised variables #########################}
-  astap_version: string='2026.11.01, multi-threaded';
+  astap_version: string='2026.12.12';
   ra1  : string='0';
   dec1 : string='0';
   search_fov1    : string='0';{search FOV}
@@ -84,6 +84,8 @@ type
       star_level : double;//star level
       star_level2: double;//star level
       noise_level: double;///noise level background
+
+      hdu_offset  : integer;{byte position in the file of the HDU whose header is loaded in memo1. 0 for a normal FITS file, >=2880 for a compressed .fz file or an image in an extension. Set by load_fits, used by savefits_update_header}
 
       hfd_median  : double;
       hfd_counter : integer;
@@ -195,19 +197,19 @@ function prepare_dec(decx:double; sep:string):string; {radialen to text, format 
 procedure write_astronomy_wcs(filen: string);
 procedure write_ini(filen: string;solution:boolean);{write solution to ini file}
 function load_image : boolean; {load fits or PNG, BMP, TIF}
-function savefits_update_header(filen2:string) : boolean;{save fits file with updated header}
+function savefits_update_header(memo:tstrings; const head: theader; filen2:string) : boolean;{save fits file with updated header}
 
-function save_fits16bit(img: Timage_array;filen2:ansistring): boolean;{save to 16 fits file}
+function save_fits16bit(img: Timage_array;memo: tstrings; head: theader; filen2:ansistring): boolean;{save to 16 fits file}
 
-procedure update_longstr(inpt,thestr:string);{update or insert long str including single quotes}
-procedure update_text(inpt,comment1:string);{update or insert text in header}
-procedure add_long_comment(descrip:string);{add long text to header memo. Split description over several lines if required}
-procedure update_generic(message_key,message_value,message_comment:string);{update header using text only}
-procedure remove_key(inpt:string; all:boolean);{remove key word in header. If all=true then remove multiple of the same keyword}
-procedure add_text(inpt,comment1:string);{add text to header memo}
-procedure update_integer(inpt,comment1:string;x:integer);{update or insert variable in header}
-procedure add_integer(inpt,comment1:string;x:integer);{add integer variable to header}
-procedure update_float(inpt,comment1:string;x:double);{update keyword of fits header in memo}
+procedure update_longstr(memo: tstrings;inpt,thestr:string);{update or insert long str including single quotes}
+procedure update_text(memo : tstrings; inpt,comment1:string);{update or insert text in header}
+procedure add_long_comment(memo: tstrings;descrip:string);{add long text to header memo. Split description over several lines if required}
+procedure update_generic(memo: tstrings;message_key,message_value,message_comment:string);{update header using text only}
+procedure remove_key(memo: tstrings; inpt:string; all:boolean);{remove key word in header. If all=true then remove multiple of the same keyword}
+procedure add_text(memo: tstrings; inpt,comment1:string);{add text to header memo}
+procedure update_integer(memo: tstrings;inpt,comment1:string;x:integer);{update or insert variable in header}
+procedure add_integer(memo: tstrings;inpt,comment1:string;x:integer);{add integer variable to header}
+procedure update_float(memo : tstrings; inpt,comment1:string;x:double);{update keyword of fits header in memo}
 procedure log_to_file(logf,mess : string);{for testing}
 function fnmodulo (x,range: double):double;
 
@@ -503,24 +505,31 @@ begin
 end;
 
 
-function savefits_update_header(filen2:string) : boolean;{save fits file with updated header}
+function savefits_update_header(memo:tstrings; const head: theader; filen2:string) : boolean;{save fits file with updated header}
+{The header in memo1 replaces the header of the HDU starting at byte position hdu_offset (set by load_fits).
+ Everything in front of that HDU and all data behind its header are copied unchanged.
+ - Normal FITS file:       hdu_offset=0, the primary header is replaced.
+ - Compressed .fz file:    hdu_offset>=2880, the empty primary HDU is copied unchanged and the header of the
+                           compressed image (BINTABLE) extension is replaced. The compressed table and heap data
+                           are copied byte for byte, so no decompression or re-compression is required.
+ - Image in an extension:  same as .fz, e.g. an empty primary HDU followed by an IMAGE extension.}
 var
  fitsbuffer : array[0..bufwide] of byte;{buffer for 8 bit FITS file}
  TheFile  : tfilestream;
  TheReader: TReader; {local. Do NOT use the global Reader, it is owned by load_fits}
- reader_position,I,readsize,bufsize,blockcount : integer;
+ reader_position,I,readsize,bufsize : integer;
  TheFile_new : tfilestream;
  fract       : double;
  line0       : ansistring;
  aline,empthy_line    : array[0..80] of ansichar;{79 required but a little more to have always room}
  header    : array[0..2880] of ansichar;
- endfound  : boolean;
+ endfound,first_record  : boolean;
  written_ok: boolean;
  filename_tmp: string;
 begin
  result:=false;{assume failure}
  written_ok:=false;
- filename_tmp:=changeFileExt(filen2,'.tmp');{new file will be first written to this file}
+ filename_tmp:=changeFileExt(filen2,'.tmp');{new file will be first written to this file. For image.fits.fz this is image.fits.tmp}
 
  {nil first. Local class references are not zero initialised by FPC and Free on nil is safe,
   so the finally block below is valid no matter where an exception occurs}
@@ -533,18 +542,45 @@ begin
    TheFile_new:=tfilestream.Create(filename_tmp, fmcreate );
    TheFile:=tfilestream.Create(filen2, fmOpenRead or fmShareDenyWrite);
    TheReader := TReader.Create (TheFile,$60000);// 393216 byte buffer
+   bufsize:=sizeof(fitsbuffer);
 
-   {find the END keyword of the source header. The header content itself comes from memo1,
-    so reading into header[0] each time is sufficient, only the position matters}
-   I:=0;
-   blockcount:=0;
+   {sanity check of the header position found by load_fits}
+   if ((head.hdu_offset<0) or ((head.hdu_offset mod 2880)<>0) or (head.hdu_offset+2880>TheFile.size)) then
+   begin
+     beep;
+     memo2_message('Abort, invalid header position in source FITS file!!');
+     exit; {the finally block below closes everything}
+   end;
+
+   {copy everything in front of the header to be updated unchanged. For a .fz file this is the empty primary HDU}
    reader_position:=0;
+   while reader_position<head.hdu_offset do
+   begin
+     readsize:=min(bufsize,head.hdu_offset-reader_position);
+     TheReader.read(fitsbuffer,readsize);
+     inc(reader_position,readsize);
+     thefile_new.writebuffer(fitsbuffer,readsize);
+   end;
+
+   {find the END keyword of the header to be replaced. The header content itself comes from memo,
+    so reading into header[0] each time is sufficient, only the position matters}
+   first_record:=true;
    repeat
      TheReader.read(header[0],80); {read file info, 80 bytes only}
      inc(reader_position,80);
-     inc(blockcount);
+     if first_record then {check the header in memo belongs to this HDU. Both should start with SIMPLE or both with XTENSION}
+     begin
+       SetString(line0,PAnsiChar(@header[0]),8);
+       if ((memo.count=0) or (line0<>copy(memo.strings[0],1,8))) then
+       begin
+         beep;
+         memo2_message('Abort, header in memory does not match the source FITS file!!');
+         exit; {the finally block below closes everything}
+       end;
+       first_record:=false;
+     end;
      endfound:=((header[0]='E') and (header[1]='N')  and (header[2]='D') and (header[3]=' '));
-   until ((endfound) or (blockcount*80>=TheFile.size)); {bounded, do not rely on an EOF exception to break out}
+   until ((endfound) or (reader_position>=TheFile.size)); {bounded, do not rely on an EOF exception to break out}
 
    if endfound=false then
    begin
@@ -553,7 +589,7 @@ begin
      exit; {the finally block below closes everything}
    end;
 
-   fract:=frac(reader_position/2880);
+   fract:=frac(reader_position/2880); {works also for an extension since hdu_offset is a multiple of 2880}
 
    if fract<>0 then
    begin
@@ -561,27 +597,27 @@ begin
      TheReader.read(header[0],i); {skip empty part and go to image data}
      inc(reader_position,i);
    end;
-   {reader is now at begin of image data}
+   {reader is now at begin of image data. For a .fz file the begin of the compressed table data}
 
    {write updated header}
    for i:=0 to 79 do empthy_line[i]:=#32;{space}
    i:=0;
    repeat
-      if i<memo1.count then
+      if i<memo.count then
       begin
-        line0:=memo1.strings[i];
+        line0:=memo.strings[i];
         while length(line0)<80 do line0:=line0+' ';{guarantee length is 80}
         strpcopy(aline,(copy(line0,1,80)));{copy 80 and not more}
-        thefile_new.writebuffer(aline,80);{write updated header from memo1.}
+        thefile_new.writebuffer(aline,80);{write updated header from memo.}
       end
       else
       begin
          thefile_new.writebuffer(empthy_line,80);{write empthy line}
       end;
       inc(i);
-   until ((i>=memo1.count) and (frac(i*80/2880)=0)); {write multiply records 36x80 or 2880 bytes}
+   until ((i>=memo.count) and (frac(i*80/2880)=0)); {write multiply records 36x80 or 2880 bytes}
 
-   bufsize:=sizeof(fitsbuffer);
+   {copy the rest unchanged. Image data or for .fz the compressed table + heap, plus any following extensions}
    repeat
       readsize:=min(bufsize,TheFile.size-reader_position);{read flexible in buffersize and not in fixed steps of 2880 bytes. Note some file are not following the FITS standard of blocksize of 2880 bytes causing problem if fixed 2880 bytes are used}
       if readsize<=0 then break; {nothing left, prevents an endless loop on a truncated file}
@@ -614,8 +650,7 @@ begin
 end;
 
 
-
-function save_fits16bit(img: Timage_array;filen2:ansistring): boolean;{save to 16 fits file}
+function save_fits16bit(img: Timage_array;memo: tstrings; head: theader; filen2:ansistring): boolean;{save to 16 fits file}
 var
   fitsbuffer : array[0..bufwide] of byte;{buffer for 8 bit FITS file}
   fitsbuffer2: array[0..round(bufwide/2)] of word absolute fitsbuffer;{buffer for 16 bit FITS file}
@@ -639,37 +674,37 @@ begin
     try
 
   {update FITs header}
-  update_integer('BITPIX  =',' / Bits per entry                                 ' ,16); {16 bit}
-  update_integer('NAXIS   =',' / Number of dimensions                           ' ,dimensions);{number of dimensions, 2 for mono, 3 for colour}
-  update_integer('NAXIS1  =',' / length of x axis                               ' ,width5);
-  update_integer('NAXIS2  =',' / length of y axis                               ' ,height5);
+  update_integer(memo, 'BITPIX  =',' / Bits per entry                                 ' ,16); {16 bit}
+  update_integer(memo, 'NAXIS   =',' / Number of dimensions                           ' ,dimensions);{number of dimensions, 2 for mono, 3 for colour}
+  update_integer(memo, 'NAXIS1  =',' / length of x axis                               ' ,width5);
+  update_integer(memo, 'NAXIS2  =',' / length of y axis                               ' ,height5);
   if naxis3_local<>1 then {color image}
-    update_integer('NAXIS3  =',' / length of z axis (mostly colors)               ' ,naxis3_local)
+    update_integer(memo, 'NAXIS3  =',' / length of z axis (mostly colors)               ' ,naxis3_local)
     else
-    remove_key('NAXIS3  ',false{all});{remove key word in header. Some program don't like naxis3=1}
+    remove_key(memo,'NAXIS3  ',false{all});{remove key word in header. Some program don't like naxis3=1}
 
   bzero2:=32768;
-  update_integer('BZERO   =',' / Physical_value = BZERO + BSCALE * array_value  ' ,bzero2);
-  update_integer('BSCALE  =',' / Physical_value = BZERO + BSCALE * array_value  ' ,1);{data is scaled to physical value in the load_fits routine}
-  update_integer('DATAMIN =',' / Minimum data value                             ' ,round(head.datamin_org));
-  update_integer('DATAMAX =',' / Maximum data value                             ' ,round(head.datamax_org));
+  update_integer(memo, 'BZERO   =',' / Physical_value = BZERO + BSCALE * array_value  ' ,bzero2);
+  update_integer(memo, 'BSCALE  =',' / Physical_value = BZERO + BSCALE * array_value  ' ,1);{data is scaled to physical value in the load_fits routine}
+  update_integer(memo, 'DATAMIN =',' / Minimum data value                             ' ,round(head.datamin_org));
+  update_integer(memo, 'DATAMAX =',' / Maximum data value                             ' ,round(head.datamax_org));
   {update existing header}
 
-  {write memo1 header to file}
+  {write memo header to file}
   for i:=0 to 79 do empthy_line[i]:=#32;{space}
   i:=0;
   repeat
-     if i<memo1.count then
+     if i<memo.count then
      begin
-       line0:=memo1.strings[i];{line0 is an ansistring. According the standard the FITS header should only contain ASCII charactors between decimal 32 and 126. However ASTAP can write UTF8 in the comments which is read correctly by DS9 and FV}
+       line0:=memo.strings[i];{line0 is an ansistring. According the standard the FITS header should only contain ASCII charactors between decimal 32 and 126. However ASTAP can write UTF8 in the comments which is read correctly by DS9 and FV}
        while length(line0)<80 do line0:=line0+' ';{extend to length 80 if required}
        strpcopy(aline,(copy(line0,1,80)));{copy 80 and not more}
-       thefile4.writebuffer(aline,80);{write updated header from memo1}
+       thefile4.writebuffer(aline,80);{write updated header from memo}
      end
      else
      thefile4.writebuffer(empthy_line,80);{write empthy line}
      inc(i);
-  until ((i>=memo1.count) and (frac(i*80/2880)=0)); {write multiply records 36x80 or 2880 bytes}
+  until ((i>=memo.count) and (frac(i*80/2880)=0)); {write multiply records 36x80 or 2880 bytes}
 
   for k:=0 to naxis3_local-1 do {do all colors}
   for i:=0 to height5-1 do
@@ -725,7 +760,7 @@ begin
 end;
 
 
-procedure reset_header_variables; {reset the global variable}
+procedure reset_header_variables(var head:theader); {reset the global variable}
 begin
   head.ra0:=0;
   head.dec0:=0;
@@ -751,6 +786,7 @@ begin
   head.hfd_counter:=0;{star counter (for hfd_median), use in reporting in write_ini}
   head.backgr:=0;
 
+  head.hdu_offset:=0; {header in memo1 starts at the beginning of the file, unless there is an extension}
 
   ra1:='';
   dec1:='';
@@ -998,7 +1034,7 @@ begin
   Reader := TReader.Create (TheFile,128*2880);{number of records. 128*2880 is 2% faster then 8* 2880}
 
   {Reset variables for case they are not specified in the file}
-  reset_header_variables; {reset the global variable}
+  reset_header_variables(head); {reset the global variable}
   head.naxis:=0;//number of dimensions, normally 2, colour 3
   head.naxis3:=1;//number of colours
 
@@ -1373,6 +1409,7 @@ begin
       bintable := false;
       asciitable := false;
       memo1.clear; { Clear primary header from memo }
+      head.hdu_offset := reader_position; { the extension header starts here, directly after the empty primary HDU. Always a multiple of 2880. Used by savefits_update_header }
       zimage_flag    := false;
       zcmptype_val   := '';
       zquantiz_val   := 'NONE';
@@ -1907,16 +1944,16 @@ begin
 end;
 
 
-procedure remove_key(inpt:string; all:boolean);{remove key word in header. If all=true then remove multiple of the same keyword}
+procedure remove_key(memo: tstrings;inpt:string; all:boolean);{remove key word in header. If all=true then remove multiple of the same keyword}
 var
    count1: integer;
 begin
-  count1:=memo1.Count-1;
+  count1:=memo.Count-1;
   while count1>=0 do {update keyword}
   begin
-    if pos(inpt,memo1.strings[count1])>0 then {found}
+    if pos(inpt,memo.strings[count1])>0 then {found}
     begin
-      memo1.delete(count1);
+      memo.delete(count1);
       if all=false then exit;
     end;
     count1:=count1-1;
@@ -1924,50 +1961,50 @@ begin
 end;
 
 
-procedure add_text(inpt,comment1:string);{add text to header memo}
+procedure add_text(memo: tstrings; inpt,comment1:string);{add text to header memo}
 begin
-  memo1.insert(memo1.Count-1,inpt+' '+copy(comment1,1,79-length(inpt)));  {add to the end. Limit to 80 char max as specified by FITS standard}
+  memo.insert(memo.Count-1,inpt+' '+copy(comment1,1,79-length(inpt)));  {add to the end. Limit to 80 char max as specified by FITS standard}
 end;
 
 
-procedure update_integer(inpt,comment1:string;x:integer);{update or insert variable in header}
+procedure update_integer(memo: tstrings;inpt,comment1:string;x:integer);{update or insert variable in header}
  var
    s,aline  : string;
    count1   : integer;
 begin
   str(x:20,s);
 
-  count1:=memo1.Count-1;
+  count1:=memo.Count-1;
   while count1>=0 do {update keyword}
   begin
-    if pos(inpt,memo1.strings[count1])>0 then {found}
+    if pos(inpt,memo.strings[count1])>0 then {found}
     begin
-      aline:=memo1[count1];
+      aline:=memo[count1];
       delete(aline,11,20);
       insert(s,aline,11);
-      memo1.strings[count1]:=aline;
+      memo.strings[count1]:=aline;
       exit;
     end;
     count1:=count1-1;
   end;
   {not found, add at the correct position or at the end}
-  if inpt='NAXIS1  =' then memo1.insert(3,inpt+' '+s+comment1) else{PixInsight requires to have it on 3th place}
-  if inpt='NAXIS2  =' then memo1.insert(4,inpt+' '+s+comment1) else{PixInsight requires to have it on 4th place}
-  if inpt='NAXIS3  =' then memo1.insert(5,inpt+' '+s+comment1) else{PixInsight requires to have it on this place}
-  memo1.insert(memo1.Count-1,inpt+' '+s+comment1);
+  if inpt='NAXIS1  =' then memo.insert(3,inpt+' '+s+comment1) else{PixInsight requires to have it on 3th place}
+  if inpt='NAXIS2  =' then memo.insert(4,inpt+' '+s+comment1) else{PixInsight requires to have it on 4th place}
+  if inpt='NAXIS3  =' then memo.insert(5,inpt+' '+s+comment1) else{PixInsight requires to have it on this place}
+  memo.insert(memo.Count-1,inpt+' '+s+comment1);
 end;
 
 
-procedure add_integer(inpt,comment1:string;x:integer);{add integer variable to header}
+procedure add_integer(memo: tstrings; inpt,comment1:string;x:integer);{add integer variable to header}
  var
    s        : string;
 begin
   str(x:20,s);
-  memo1.insert(memo1.Count-1,inpt+' '+s+comment1);
+  memo.insert(memo.Count-1,inpt+' '+s+comment1);
 end;
 
 
-procedure update_generic(message_key,message_value,message_comment:string);{update header using text only}
+procedure update_generic(memo: tstrings; message_key,message_value,message_comment:string);{update header using text only}
 var
    count1: integer;
 begin
@@ -1976,38 +2013,38 @@ begin
     while length(message_value)<20 do message_value:=' '+message_value;{extend length, right aligned}
     while length(message_key)<8 do message_key:=message_key+' ';{make standard lenght of 8}
 
-   count1:=memo1.Count-1;
+   count1:=memo.Count-1;
     while count1>=0 do {update keyword}
     begin
-      if pos(message_key,memo1.strings[count1])>0 then {found}
+      if pos(message_key,memo.strings[count1])>0 then {found}
       begin
-        memo1.strings[count1]:=message_key+'= '+message_value+' / '+message_comment;
+        memo.strings[count1]:=message_key+'= '+message_value+' / '+message_comment;
         exit;
       end;
       count1:=count1-1;
     end;
     {not found, add to the end}
-    memo1.insert(memo1.Count-1,message_key+'= '+message_value+' / '+message_comment);
+    memo.insert(memo.Count-1,message_key+'= '+message_value+' / '+message_comment);
   end {no history of comment keyword}
   else
-  memo1.insert(memo1.Count-1,message_key+' '+message_value+message_comment);
+  memo.insert(memo.Count-1,message_key+' '+message_value+message_comment);
 end;
 
 
-procedure update_longstr(inpt,thestr:string);{update or insert long str including single quotes}
+procedure update_longstr(memo: tstrings;inpt,thestr:string);{update or insert long str including single quotes}
 var
    count1,m,k: integer;
    ampersand : string;
 begin
 
-  count1:=memo1.Count-1;
+  count1:=memo.Count-1;
   while count1>=0 do {delete keyword}
   begin
-    if pos(inpt,memo1.strings[count1])>0 then {found, delete old keyword}
+    if pos(inpt,memo.strings[count1])>0 then {found, delete old keyword}
     begin
-      memo1.delete(count1);
-      while pos('CONTINUE=',memo1.strings[count1])>0 do
-        memo1.delete(count1);
+      memo.delete(count1);
+      while pos('CONTINUE=',memo.strings[count1])>0 do
+        memo.delete(count1);
     end;
     count1:=count1-1;
   end;
@@ -2017,68 +2054,71 @@ begin
 
   if m>68 then
   begin {write as multi record}
-    memo1.insert(memo1.Count-1,inpt+' '+#39+copy(thestr,1,67)+'&'+#39);{text starting with char(39) should start at position 11 according FITS standard 4.0}
+    memo.insert(memo.Count-1,inpt+' '+#39+copy(thestr,1,67)+'&'+#39);{text starting with char(39) should start at position 11 according FITS standard 4.0}
     k:=68;
     repeat {write in blocks of 67 char}
       if (m-k)>67 then ampersand:='&' else ampersand:='';
-      memo1.insert(memo1.Count-1,'CONTINUE= '+#39+copy(thestr,k,67)+ampersand+#39);{text starting with char(39) should start at position 11 according FITS standard 4.0}
+      memo.insert(memo.Count-1,'CONTINUE= '+#39+copy(thestr,k,67)+ampersand+#39);{text starting with char(39) should start at position 11 according FITS standard 4.0}
       inc(k,67);
     until k>=m;
   end
   else {write as single record}
-  memo1.insert(memo1.Count-1,inpt+' '+#39+thestr+#39);
+  memo.insert(memo.Count-1,inpt+' '+#39+thestr+#39);
 end;
 
 
-procedure update_text(inpt,comment1:string);{update or insert text in header}
+procedure update_text(memo: tstrings; inpt,comment1:string);{update or insert text in header}
 var
    count1 : integer;
 begin
+//  x:=length(inpt+' '+comment1);
+//  if x<>80 then
+//   beep;
 
-  count1:=memo1.Count-1;
-  while count1>=0 do {update keyword}
+  count1:=memo.Count-1;
+  while count1>5 do {update keyword but not for the first 5}
   begin
-    if pos(inpt,memo1.strings[count1])>0 then {found}
+    if pos(inpt,memo.strings[count1])>0 then {found}
     begin
-      memo1.strings[count1]:=inpt+' '+comment1;{text starting with char(39) should start at position 11 according FITS standard 4.0}
+      memo.strings[count1]:=copy(inpt+' '+comment1,1,80);{text starting with char(39) should start at position 11 according FITS standard 4.0}
       exit;
     end;
     count1:=count1-1;
   end;
   {not found, add to the end}
-  memo1.insert(memo1.Count-1,inpt+' '+comment1);
+  memo.insert(memo.Count-1,copy(inpt+' '+comment1,1,80)); //limit to 80 characters
 end;
 
 
-procedure update_float(inpt,comment1:string;x:double);{update keyword of fits header in memo}
+procedure update_float(memo : tstrings; inpt,comment1:string;x:double);{update keyword of fits header in memo}
  var
    s,aline  : string;
    count1: integer;
 begin
   str(x:20,s);
 
-  count1:=memo1.Count-1;
+  count1:=memo.Count-1;
   while count1>=0 do {update keyword}
   begin
-    if pos(inpt,memo1.strings[count1])>0 then {found}
+    if pos(inpt,memo.strings[count1])>0 then {found}
     begin
-      aline:=memo1.strings[count1];
+      aline:=memo.strings[count1];
       if copy(aline,32,1)='/' then
         delete(aline,11,20) {preserve comment}
       else
         delete(aline,11,80);  {delete all}
 
       insert(s,aline,11);
-      memo1.strings[count1]:=aline;
+      memo.strings[count1]:=aline;
       exit;
     end;
     count1:=count1-1;
   end;
   {not found, add to the end}
-  memo1.insert(memo1.Count-1,inpt+' '+s+comment1);
+  memo.insert(memo.Count-1,inpt+' '+s+comment1);
 end;
 
-procedure add_long_comment(descrip:string);{add long text to header memo. Split description over several lines if required}
+procedure add_long_comment(memo: tstrings;descrip:string);{add long text to header memo. Split description over several lines if required}
 var
    i,j :integer;
 begin
@@ -2086,7 +2126,7 @@ begin
   j:=length(descrip);
   while i<j do
   begin
-    memo1.insert(memo1.Count-1,'COMMENT '+copy(descrip,I,72) );  {add to the end. Limit line length to 80}
+    memo.insert(memo.Count-1,'COMMENT '+copy(descrip,I,72) );  {add to the end. Limit line length to 80}
     inc(i,72);
   end;
 end;
@@ -2268,7 +2308,7 @@ begin
 end;
 
 
-function load_PPM_PGM_PFM(filen:string; out img_loaded2: Timage_array) : boolean;{load PPM (color),PGM (gray scale)file or PFM color}
+function load_PPM_PGM_PFM(filen:string; out head :theader; out img: Timage_array; memo :Tstrings) : boolean;{load PPM (color),PGM (gray scale)file or PFM color}
 var
   fitsbuffer : array[0..bufwide] of byte;{buffer for 8 bit FITS file}
   fitsbuffer2: array[0..round(bufwide/2)] of word absolute fitsbuffer;{buffer for 16 bit FITS file}
@@ -2309,16 +2349,16 @@ begin
      writeln('Error, accessing the file!');
      exit;
   end;
-  memo1.clear;{clear memo for new header}
+  memo.clear;{clear memo for new header}
 
-  memo1.beginupdate;
-  memo1.clear;{clear memo for new header}
+  memo.beginupdate;
+  memo.clear;{clear memo for new header}
 
   Reader := TReader.Create (TheFile,$60000);// 393216 byte buffer
   {TheFile.size-reader.position>sizeof(hnskyhdr) could also be used but slow down a factor of 2 !!!}
 
   {Reset variables}
-  reset_header_variables; {reset the global variable}
+  reset_header_variables(head); {reset the global variable}
 
   I:=0;
   reader_position:=0;
@@ -2453,7 +2493,7 @@ begin
     end
     else
     begin {not too large}
-      setlength(img_loaded2,naxis3,height2,width2);
+      setlength(img,naxis3,height2,width2);
       begin
         For i:=0 to height2-1 do
         begin
@@ -2464,19 +2504,19 @@ begin
             if color7=false then {gray scale without bayer matrix applied}
             begin
               if head.bitpix=8 then  {8 BITS, mono 1x8bits}
-                img_loaded2[0,i,j]:=fitsbuffer[j]{RGB fits with naxis1=3, treated as 48 bits coded pixels}
+                img[0,i,j]:=fitsbuffer[j]{RGB fits with naxis1=3, treated as 48 bits coded pixels}
               else
               if head.bitpix=16 then {big endian integer}
-                img_loaded2[0,i,j]:=swap(fitsbuffer2[j])
+                img[0,i,j]:=swap(fitsbuffer2[j])
               else {PFM 32 bits grayscale}
               if pfm then
               begin
                 if range<0 then {little endian floats}
-                  img_loaded2[0,i,j]:=fitsbuffersingle[j]*65535/(-range) {PFM little endian float format. if head.bitpix=-1 then range 0..1. If head.bitpix=+1 then big endian with range 0..1 }
+                  img[0,i,j]:=fitsbuffersingle[j]*65535/(-range) {PFM little endian float format. if head.bitpix=-1 then range 0..1. If head.bitpix=+1 then big endian with range 0..1 }
                 else
                 begin {big endian floats}
                   x_longword:=swapendian(fitsbuffer4[j]);{conversion 32 bit "big-endian" data, x_single  : single absolute x_longword; }
-                  img_loaded2[0,i,j]:=x_single*65535/range;
+                  img[0,i,j]:=x_single*65535/range;
                 end;
               end;
             end
@@ -2485,17 +2525,17 @@ begin
               if head.bitpix=8 then {24 BITS, colour 3x8bits}
               begin
                 rgbdummy:=fitsbufferRGB[j];{RGB fits with naxis1=3, treated as 48 bits coded pixels}
-                img_loaded2[0,i,j]:=rgbdummy[0];{store in memory array}
-                img_loaded2[1,i,j]:=rgbdummy[1];{store in memory array}
-                img_loaded2[2,i,j]:=rgbdummy[2];{store in memory array}
+                img[0,i,j]:=rgbdummy[0];{store in memory array}
+                img[1,i,j]:=rgbdummy[1];{store in memory array}
+                img[2,i,j]:=rgbdummy[2];{store in memory array}
               end
               else
               if head.bitpix=16 then {48 BITS colour, 3x16 big endian}
               begin {48 bits}
                 rgb16dummy:=fitsbufferRGB16[j];{RGB fits with naxis1=3, treated as 48 bits coded pixels}
-                img_loaded2[0,i,j]:=swap(rgb16dummy[0]);{store in memory array}
-                img_loaded2[1,i,j]:=swap(rgb16dummy[1]);{store in memory array}
-                img_loaded2[2,i,j]:=swap(rgb16dummy[2]);{store in memory array}
+                img[0,i,j]:=swap(rgb16dummy[0]);{store in memory array}
+                img[1,i,j]:=swap(rgb16dummy[1]);{store in memory array}
+                img[2,i,j]:=swap(rgb16dummy[2]);{store in memory array}
               end
               else
               if pfm then
@@ -2503,18 +2543,18 @@ begin
                 if range<0 then {little endian}
                 begin
                   rgb32dummy:=fitsbufferRGB32[j];{RGB fits with naxis1=3, treated as 96 bits coded pixels}
-                  img_loaded2[0,i,j]:=(rgb32dummy[0])*65535/(-range);{store in memory array}
-                  img_loaded2[1,i,j]:=(rgb32dummy[1])*65535/(-range);{store in memory array}
-                  img_loaded2[2,i,j]:=(rgb32dummy[2])*65535/(-range);{store in memory array}
+                  img[0,i,j]:=(rgb32dummy[0])*65535/(-range);{store in memory array}
+                  img[1,i,j]:=(rgb32dummy[1])*65535/(-range);{store in memory array}
+                  img[2,i,j]:=(rgb32dummy[2])*65535/(-range);{store in memory array}
                 end
                 else
                 begin {PFM big-endian float 32 bit colour}
                   x_longword:=swapendian(fitsbuffer4[j*3]);
-                  img_loaded2[0,i,j]:=x_single*65535/(range);
+                  img[0,i,j]:=x_single*65535/(range);
                   x_longword:=swapendian(fitsbuffer4[j*3+1]);
-                  img_loaded2[1,i,j]:=x_single*65535/(range);
+                  img[1,i,j]:=x_single*65535/(range);
                   x_longword:=swapendian(fitsbuffer4[j*3+2]);
-                  img_loaded2[2,i,j]:=x_single*65535/(range);
+                  img[2,i,j]:=x_single*65535/(range);
                 end;
               end;
             end;
@@ -2533,33 +2573,33 @@ begin
 
   for j:=0 to 10 do {create an header with fixed sequence}
     if ((j<>5) or  (naxis3<>1)) then {skip naxis3 for mono images}
-        memo1.add(head1[j]); {add lines to empthy memo1}
-  memo1.add(head1[27]); {add end}
+        memo.add(head1[j]); {add lines to empthy memo}
+  memo.add(head1[27]); {add end}
 
-  update_integer('BITPIX  =',' / Bits per entry                                 ' ,head.bitpix);
-  update_integer('NAXIS   =',' / Number of dimensions                           ' ,naxis);{2 for mono, 3 for colour}
-  update_integer('NAXIS1  =',' / length of x axis                               ' ,width2);
-  update_integer('NAXIS2  =',' / length of y axis                               ' ,height2);
+  update_integer(memo, 'BITPIX  =',' / Bits per entry                                 ' ,head.bitpix);
+  update_integer(memo, 'NAXIS   =',' / Number of dimensions                           ' ,naxis);{2 for mono, 3 for colour}
+  update_integer(memo, 'NAXIS1  =',' / length of x axis                               ' ,width2);
+  update_integer(memo, 'NAXIS2  =',' / length of y axis                               ' ,height2);
   if naxis3<>1 then
-    update_integer('NAXIS3  =',' / length of z axis (mostly colors)               ' ,naxis3);
-  update_integer('DATAMIN =',' / Minimum data value                             ' ,0);
-  update_integer('DATAMAX =',' / Maximum data value                           ' ,round(head.datamax_org));
+    update_integer(memo, 'NAXIS3  =',' / length of z axis (mostly colors)               ' ,naxis3);
+  update_integer(memo, 'DATAMIN =',' / Minimum data value                             ' ,0);
+  update_integer(memo, 'DATAMAX =',' / Maximum data value                           ' ,round(head.datamax_org));
 
-  if head.exposure<>0 then   update_float('EXPTIME =',' / duration of exposure in seconds                ' ,head.exposure);
-  if head.gain<>999 then     update_float('GAIN    =',' / iso speed                                      ' ,head.gain);
+  if head.exposure<>0 then   update_float(memo, 'EXPTIME =',' / duration of exposure in seconds                ' ,head.exposure);
+  if head.gain<>999 then     update_float(memo,'GAIN    =',' / iso speed                                      ' ,head.gain);
 
-  if head.date_obs<>'' then add_text('DATE-OBS=',#39+head.date_obs+#39);
-  if instrum<>''  then add_text('INSTRUME=',#39+INSTRUM+#39);
+  if head.date_obs<>'' then add_text(memo,'DATE-OBS=',#39+head.date_obs+#39);
+  if instrum<>''  then add_text(memo,'INSTRUME=',#39+INSTRUM+#39);
 
   if naxis3<>1 then
-    add_text('BAYERPAT=',#39+'T'+#39+'                  / Unknown Bayer color pattern                  ');
+    add_text(memo,'BAYERPAT=',#39+'T'+#39+'                  / Unknown Bayer color pattern                  ');
 
-  add_text('COMMENT 1','  Written by ASTAP, Astrometric STAcking Program. www.hnsky.org');
+  add_text(memo,'COMMENT 1','  Written by ASTAP, Astrometric STAcking Program. www.hnsky.org');
 
   for s:=0 to thecomments.count-1 do
-      add_text('COMMENT',thecomments[s]);{add PGM comments to header memo}
+      add_text(memo,'COMMENT',thecomments[s]);{add PGM comments to header memo}
 
-  memo1.endupdate;
+  memo.endupdate;
   thecomments.free; //tstringlist
 end;
 
@@ -2579,7 +2619,7 @@ begin
 end;
 
 
-function load_TIFF_NEW(filen:string; out img: Timage_array) : boolean;{load a tiff file}
+function load_TIFF_NEW(filen:string; out head : theader;out img: Timage_array;memo:tstrings) : boolean;{load a tiff file}
 var
   i,j,width2,height2,naxis, naxis3   : integer;
   jd2   : double;
@@ -2592,15 +2632,15 @@ begin
   result:=false; {assume failure}
   saved_header:=false;
 
-  read_tiff(filename2,img, descrip,bitspersample, head.datamax_org,result); {unit tiff}
+  reset_header_variables(head); {reset the global variable}
+
+  read_tiff(filen,img, descrip,bitspersample, head.datamax_org,result); {unit tiff}
 
   if result=false then
   begin
     memo2_message(descrip);//report type of error
     exit;
   end;
-
-  reset_header_variables; {reset the global variable}
 
   if bitspersample=32 then
     head.bitpix:=-32 //fits float
@@ -2615,63 +2655,61 @@ begin
   {set data}
   head.datamin_org:=0;
 
-  memo1.beginupdate;
-  memo1.clear;{clear memo for new header}
+  memo.beginupdate;
+  memo.clear;{clear memo for new header}
 
   if copy(descrip,1,6)='SIMPLE' then {fits header included}
   begin
-    memo1.text:=descrip;
-    read_keys_memo(head, memo1);
+    memo.text:=descrip;
+    read_keys_memo(head, memo);
     saved_header:=true;
   end
   else {no fits header in tiff file available}
   begin
     for j:=0 to 10 do {create an header with fixed sequence}
       if ((j<>5) or  (naxis3<>1)) then {skip naxis3 for mono images}
-       memo1.add(head1[j]); {add lines to empthy memo1}
-    memo1.add(head1[27]); {add end}
-    if descrip<>'' then add_long_comment(descrip);{add TIFF describtion}
+       memo.add(head1[j]); {add lines to empthy memo}
+    memo.add(head1[27]); {add end}
+    if descrip<>'' then add_long_comment(memo,descrip);{add TIFF describtion}
   end;
 
 
   //update these always to secure FITS format.
-  update_integer('BITPIX  =',' / Bits per entry                                 ' ,head.bitpix);
-  update_integer('NAXIS   =',' / Number of dimensions                           ' ,naxis);{2 for mono, 3 for colour}
-  update_integer('NAXIS1  =',' / length of x axis                               ' ,width2);
+  update_integer(memo, 'BITPIX  =',' / Bits per entry                                 ' ,head.bitpix);
+  update_integer(memo, 'NAXIS   =',' / Number of dimensions                           ' ,naxis);{2 for mono, 3 for colour}
+  update_integer(memo, 'NAXIS1  =',' / length of x axis                               ' ,width2);
 
-  update_integer('NAXIS2  =',' / length of y axis                               ' ,height2);
-  update_integer('DATAMIN =',' / Minimum data value                             ' ,0);
-  update_integer('DATAMAX =',' / Maximum data value                             ' ,round(head.datamax_org));
+  update_integer(memo, 'NAXIS2  =',' / length of y axis                               ' ,height2);
+  update_integer(memo, 'DATAMIN =',' / Minimum data value                             ' ,0);
+  update_integer(memo, 'DATAMAX =',' / Maximum data value                             ' ,round(head.datamax_org));
 
 
   if saved_header=false then {saved header in tiff is not restored}
   begin
     JD2:=2415018.5+(FileDateToDateTime(fileage(filen))); {fileage ra, convert to Julian Day by adding factor. filedatatodatetime counts from 30 dec 1899.}
     head.date_obs:=JdToDate(jd2);
-    add_text ('DATE-OBS=',#39+head.date_obs+#39);{give start point exposures}
+    add_text (memo,'DATE-OBS=',#39+head.date_obs+#39);{give start point exposures}
   end;
-  update_text   ('COMMENT 1','  Written by ASTAP, Astrometric STAcking Program. www.hnsky.org');
-  memo1.endupdate;
+  update_text   (memo,'COMMENT 1','  Written by ASTAP, Astrometric STAcking Program. www.hnsky.org');
+  memo.endupdate;
 
   result:=true;{succes}
 end;
 
 
-
-function load_PNGJPEG(filen:string; var img_loaded2: Timage_array) : boolean;{load 8 or 16 bit TIFF, PNG, JPEG, BMP image}
+function load_PNGJPEG(filen:string; out head :theader; out img: Timage_array;memo : tstrings) : boolean;{load 8 or 16 bit TIFF, PNG, JPEG, BMP image}
 var
   i,j,width2,height2,naxis3,naxis   : integer;
   jd2                               : double;
   image                             : TFPCustomImage;
   reader                            : TFPCustomImageReader;
-  png,jpeg,colour,saved_header  : boolean;
-  ext,descrip                       : string;
+  png,jpeg,colour                   : boolean;
+  ext                               : string;
 begin
   naxis:=0; {0 dimensions for case failure}
   result:=false; {assume failure}
   jpeg:=false;
   png:=false;
-  saved_header:=false;
   ext:=uppercase(ExtractFileExt(filen));
   try
     if filesize1(filen)<300*1024*1024 then //less then 300 mbytes. Should fit TFPMemoryImage for colour and grayscale
@@ -2730,7 +2768,7 @@ begin
   {$ENDIF}
 
   {Reset variables}
-  reset_header_variables; {reset the global variable}
+  reset_header_variables(head); {reset the global variable}
 
   if colour=false then
   begin
@@ -2750,46 +2788,46 @@ begin
 
   width2:=image.width;
   height2:=image.height;
-  setlength(img_loaded2,naxis3,height2,width2);
+  setlength(img,naxis3,height2,width2);
 
   if naxis3=3 then
   begin
     For i:=0 to height2-1 do
       for j:=0 to width2-1 do
       begin
-        img_loaded2[0,height2-1-i,j]:=image.Colors[j,i].red;
-        img_loaded2[1,height2-1-i,j]:=image.Colors[j,i].green;
-        img_loaded2[2,height2-1-i,j]:=image.Colors[j,i].blue;
+        img[0,height2-1-i,j]:=image.Colors[j,i].red;
+        img[1,height2-1-i,j]:=image.Colors[j,i].green;
+        img[2,height2-1-i,j]:=image.Colors[j,i].blue;
       end;
   end
   else
   begin
     For i:=0 to height2-1 do
       for j:=0 to width2-1 do
-        img_loaded2[0,height2-1-i,j]:=image.Colors[j,i].red;
+        img[0,height2-1-i,j]:=image.Colors[j,i].red;
   end;
 
-  memo1.beginupdate;
-  memo1.clear;{clear memo for new header}
+  memo.beginupdate;
+  memo.clear;{clear memo for new header}
 
   for j:=0 to 10 do {create an header with fixed sequence}
   if ((j<>5) or  (naxis3<>1)) then {skip naxis3 for mono images}
-     memo1.add(head1[j]); {add lines to empthy memo1}
-  memo1.add(head1[27]); {add end}
+     memo.add(head1[j]); {add lines to empthy memo}
+  memo.add(head1[27]); {add end}
 
-  update_integer('BITPIX  =',' / Bits per entry                                 ' ,head.bitpix);
-  update_integer('NAXIS   =',' / Number of dimensions                           ' ,naxis);{2 for mono, 3 for colour}
-  update_integer('NAXIS1  =',' / length of x axis                               ' ,width2);
+  update_integer(memo, 'BITPIX  =',' / Bits per entry                                 ' ,head.bitpix);
+  update_integer(memo, 'NAXIS   =',' / Number of dimensions                           ' ,naxis);{2 for mono, 3 for colour}
+  update_integer(memo, 'NAXIS1  =',' / length of x axis                               ' ,width2);
 
-  update_integer('NAXIS2  =',' / length of y axis                               ' ,height2);
-  update_integer('DATAMIN =',' / Minimum data value                             ' ,0);
-  update_integer('DATAMAX =',' / Maximum data value                             ' ,round(head.datamax_org));
+  update_integer(memo, 'NAXIS2  =',' / length of y axis                               ' ,height2);
+  update_integer(memo, 'DATAMIN =',' / Minimum data value                             ' ,0);
+  update_integer(memo, 'DATAMAX =',' / Maximum data value                             ' ,round(head.datamax_org));
 
   JD2:=2415018.5+(FileDateToDateTime(fileage(filen))); {fileage ra, convert to Julian Day by adding factor. filedatatodatetime counts from 30 dec 1899.}
   head.date_obs:=JdToDate(jd2);
-  add_text ('DATE-OBS=',#39+head.date_obs+#39);{give start point exposures}
-  update_text   ('COMMENT 1','  Written by ASTAP, Astrometric STAcking Program. www.hnsky.org');
-  memo1.endupdate;
+  add_text (memo,'DATE-OBS=',#39+head.date_obs+#39);{give start point exposures}
+  update_text   (memo,'COMMENT 1','  Written by ASTAP, Astrometric STAcking Program. www.hnsky.org');
+  memo.endupdate;
 
   { Clean up! }
   image.Free;
@@ -2808,13 +2846,13 @@ begin
     result:=load_fits(filename2,memo1,head,img_loaded) //fits
   else
   if ((ext1='.TIF') or (ext1='.TIFF')) then {tiff}
-    result:=load_tiff_new(filename2,img_loaded) {tiff}
+    result:=load_tiff_new(filename2,head,img_loaded,memo1) {tiff}
   else
   if ((ext1='.PPM') or (ext1='.PGM') or (ext1='.PFM') or (ext1='.PBM')) then {PPM/PGM/ PFM}
-    result:=load_PPM_PGM_PFM(filename2,img_loaded) {load the simple formats ppm color or pgm grayscale, exit on failure}
+    result:=load_PPM_PGM_PFM(filename2,head,img_loaded,memo1) {load the simple formats ppm color or pgm grayscale, exit on failure}
   else
   if ((ext1='.PNG') or (ext1='.JPG') or (ext1='.JPEG') or (ext1='.BMP')) then { png, bmp, jpeg}
-    result:=load_PNGJPEG(filename2,img_loaded) {png, bmp, jpeg}
+    result:=load_PNGJPEG(filename2,head,img_loaded,memo1) {png, bmp, jpeg}
   else
   result:=false;
 end;
