@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectSession>
+    <PathDelim Value="\"/>
+    <Version Value="12"/>
+    <BuildModes Active="Default"/>
+    <Units Count="21">
+      <Unit0>
+        <Filename Value="astap_command_line.lpr"/>
+        <IsPartOfProject Value="True"/>
+        <TopLine Value="206"/>
+        <CursorPos X="4" Y="236"/>
+        <UsageCount Value="200"/>
+        <Loaded Value="True"/>
+      </Unit0>
+      <Unit1>
+        <Filename Value="unit_command_line_solving.pas"/>
+        <IsPartOfProject Value="True"/>
+        <IsVisibleTab Value="True"/>
+        <EditorIndex Value="2"/>
+        <TopLine Value="2156"/>
+        <CursorPos X="39" Y="2178"/>
+        <UsageCount Value="200"/>
+        <Loaded Value="True"/>
+      </Unit1>
+      <Unit2>
+        <Filename Value="unit_command_line_general.pas"/>
+        <IsPartOfProject Value="True"/>
+        <EditorIndex Value="3"/>
+        <TopLine Value="1378"/>
+        <CursorPos X="22" Y="1412"/>
+        <UsageCount Value="200"/>
+        <Loaded Value="True"/>
+      </Unit2>
+      <Unit3>
+        <Filename Value="unit_ricecomp_unthreaded.pas"/>
+        <IsPartOfProject Value="True"/>
+        <EditorIndex Value="-1"/>
+        <CursorPos X="31"/>
+        <UsageCount Value="123"/>
+      </Unit3>
+      <Unit4>
+        <Filename Value="..\unit_stack.pas"/>
+        <ComponentName Value="stackmenu1"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+        <EditorIndex Value="-1"/>
+        <TopLine Value="10952"/>
+        <CursorPos X="29" Y="10973"/>
+        <UsageCount Value="48"/>
+      </Unit4>
+      <Unit5>
+        <Filename Value="..\unit_astrometric_solving.pas"/>
+        <EditorIndex Value="-1"/>
+        <CursorPos X="28" Y="832"/>
+        <UsageCount Value="17"/>
+      </Unit5>
+      <Unit6>
+        <Filename Value="unit_command_line_star_database.pas"/>
+        <EditorIndex Value="5"/>
+        <TopLine Value="3286"/>
+        <CursorPos X="101" Y="3338"/>
+        <UsageCount Value="100"/>
+        <Loaded Value="True"/>
+      </Unit6>
+      <Unit7>
+        <Filename Value="unit_command_line_stars_wide_field.pas"/>
+        <EditorIndex Value="-1"/>
+        <TopLine Value="606"/>
+        <CursorPos X="67" Y="606"/>
+        <UsageCount Value="61"/>
+      </Unit7>
+      <Unit8>
+        <Filename Value="..\astap_main.pas"/>
+        <EditorIndex Value="-1"/>
+        <TopLine Value="9092"/>
+        <CursorPos Y="9096"/>
+        <UsageCount Value="9"/>
+      </Unit8>
+      <Unit9>
+        <Filename Value="..\unit_star_align.pas"/>
+        <EditorIndex Value="-1"/>
+        <CursorPos Y="34"/>
+        <UsageCount Value="3"/>
+      </Unit9>
+      <Unit10>
+        <Filename Value="unit_tiff_unthreaded.pas"/>
+        <EditorIndex Value="-1"/>
+        <TopLine Value="818"/>
+        <CursorPos X="3" Y="836"/>
+        <UsageCount Value="4"/>
+      </Unit10>
+      <Unit11>
+        <Filename Value="unit_tiff_new.pas"/>
+        <UnitName Value="unit_tiff"/>
+        <EditorIndex Value="-1"/>
+        <CursorPos X="3" Y="5"/>
+        <UsageCount Value="1"/>
+      </Unit11>
+      <Unit12>
+        <Filename Value="..\unit_ricecomp.pas"/>
+        <EditorIndex Value="-1"/>
+        <CursorPos Y="9"/>
+        <UsageCount Value="2"/>
+      </Unit12>
+      <Unit13>
+        <Filename Value="..\unit_inspector_plot.pas"/>
+        <EditorIndex Value="-1"/>
+        <TopLine Value="52"/>
+        <UsageCount Value="1"/>
+      </Unit13>
+      <Unit14>
+        <Filename Value="unit_command_line_calc_trans_cubic.pas"/>
+        <EditorIndex Value="-1"/>
+        <CursorPos X="38" Y="17"/>
+        <UsageCount Value="3"/>
+      </Unit14>
+      <Unit15>
+        <Filename Value="..\unit_star_database.pas"/>
+        <EditorIndex Value="-1"/>
+        <TopLine Value="2978"/>
+        <CursorPos Y="3014"/>
+        <UsageCount Value="1"/>
+      </Unit15>
+      <Unit16>
+        <Filename Value="..\astap-cli-multicore\command-line_version\unit_cli_parallel.pas"/>
+        <EditorIndex Value="-1"/>
+        <UsageCount Value="3"/>
+      </Unit16>
+      <Unit17>
+        <Filename Value="..\astap-cli-multicore\command-line_version\unit_tiff_unthreaded.pas"/>
+        <EditorIndex Value="-1"/>
+        <CursorPos X="15"/>
+        <UsageCount Value="2"/>
+      </Unit17>
+      <Unit18>
+        <Filename Value="source_ASTAP_COMMAND_LINE_FPC-19-09-2026\unit_command_line_solving.pas"/>
+        <EditorIndex Value="-1"/>
+        <TopLine Value="527"/>
+        <CursorPos Y="561"/>
+        <UsageCount Value="2"/>
+      </Unit18>
+      <Unit19>
+        <Filename Value="unit_ricecomp.pas"/>
+        <EditorIndex Value="1"/>
+        <TopLine Value="382"/>
+        <UsageCount Value="50"/>
+        <Loaded Value="True"/>
+      </Unit19>
+      <Unit20>
+        <Filename Value="..\astap_sourceforge_upload\code\unit_stack_routines.pas"/>
+        <EditorIndex Value="4"/>
+        <CursorPos X="8" Y="11"/>
+        <UsageCount Value="10"/>
+        <Loaded Value="True"/>
+      </Unit20>
+    </Units>
+    <JumpHistory Count="30" HistoryIndex="29">
+      <Position1>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="200" Column="54" TopLine="165"/>
+      </Position1>
+      <Position2>
+        <Filename Value="astap_command_line.lpr"/>
+        <Caret Line="227" Column="48" TopLine="200"/>
+      </Position2>
+      <Position3>
+        <Filename Value="unit_command_line_solving.pas"/>
+        <Caret Line="3277" Column="11" TopLine="3241"/>
+      </Position3>
+      <Position4>
+        <Filename Value="astap_command_line.lpr"/>
+        <Caret Line="236" Column="4" TopLine="206"/>
+      </Position4>
+      <Position5>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="89" TopLine="67"/>
+      </Position5>
+      <Position6>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="831" Column="23" TopLine="804"/>
+      </Position6>
+      <Position7>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="1089" Column="12" TopLine="1055"/>
+      </Position7>
+      <Position8>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="1385" Column="29" TopLine="1378"/>
+      </Position8>
+      <Position9>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="2361" Column="25" TopLine="2327"/>
+      </Position9>
+      <Position10>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="2635" Column="25" TopLine="2600"/>
+      </Position10>
+      <Position11>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="2771" Column="25" TopLine="2737"/>
+      </Position11>
+      <Position12>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="1054" Column="22" TopLine="1031"/>
+      </Position12>
+      <Position13>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="1089" TopLine="1043"/>
+      </Position13>
+      <Position14>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="2360" Column="25" TopLine="2326"/>
+      </Position14>
+      <Position15>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="2634" Column="25" TopLine="2599"/>
+      </Position15>
+      <Position16>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="2770" Column="25" TopLine="2736"/>
+      </Position16>
+      <Position17>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="789" Column="96" TopLine="754"/>
+      </Position17>
+      <Position18>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="1037" Column="25" TopLine="1003"/>
+      </Position18>
+      <Position19>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="2359" Column="25" TopLine="2327"/>
+      </Position19>
+      <Position20>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="88" Column="12" TopLine="67"/>
+      </Position20>
+      <Position21>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="509" Column="89" TopLine="474"/>
+      </Position21>
+      <Position22>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="511" Column="38" TopLine="476"/>
+      </Position22>
+      <Position23>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="512" Column="38" TopLine="477"/>
+      </Position23>
+      <Position24>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="548" Column="82" TopLine="514"/>
+      </Position24>
+      <Position25>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="557" Column="41" TopLine="523"/>
+      </Position25>
+      <Position26>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="559" Column="43" TopLine="525"/>
+      </Position26>
+      <Position27>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="592" Column="84" TopLine="558"/>
+      </Position27>
+      <Position28>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="789" Column="18" TopLine="754"/>
+      </Position28>
+      <Position29>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="1412" Column="22" TopLine="1378"/>
+      </Position29>
+      <Position30>
+        <Filename Value="unit_command_line_solving.pas"/>
+        <Caret Line="3257" Column="35" TopLine="3243"/>
+      </Position30>
+    </JumpHistory>
+    <RunParams>
+      <FormatVersion Value="2"/>
+      <Modes Count="1" ActiveMode="default">
+        <Mode0 Name="default">
+          <local>
+            <CommandLineParams Value="-r 180 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; -spd 0 -update -wcs -sip"/>
+            <LaunchingApplication PathPlusParams="C:\WINDOWS\system32\cmd.exe /C ${TargetCmdLine}"/>
+          </local>
+        </Mode0>
+      </Modes>
+    </RunParams>
+    <HistoryLists Count="2">
+      <List0 Name="LaunchingApplication" Type="File" Count="1">
+        <Item1 Value="C:\WINDOWS\system32\cmd.exe /C ${TargetCmdLine}"/>
+      </List0>
+      <List1 Name="CommandLineParameters" Count="20">
+        <Item1 Value="-r 180 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; -spd 0 -update -wcs -sip"/>
+        <Item2 Value="-r 180 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; -spd 0 -update -wcs"/>
+        <Item3 Value="-r 180 -f &quot;C:\astap.fpc\command_line_version\m45.fits&quot; -spd 0 -update -wcs"/>
+        <Item4 Value="-r 180 -f &quot;C:\astap.fpc\command_line_version\m45.fits&quot; -spd 0 -update"/>
+        <Item5 Value="-r 180 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; -spd 0 -update"/>
+        <Item6 Value="-r 180 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; -spd 0"/>
+        <Item7 Value="-r 180 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; -spd 0 "/>
+        <Item8 Value="-r 180 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; -spd 0 -threads 40"/>
+        <Item9 Value="-r 180 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; -spd 0 -threads 2"/>
+        <Item10 Value="-r 180 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; "/>
+        <Item11 Value="-r 20 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; -spd 0"/>
+        <Item12 Value="-r 20 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot;"/>
+        <Item13 Value="-r 20 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; "/>
+        <Item14 Value="-r 20 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; -progress"/>
+        <Item15 Value="-r 2 -f &quot;C:\astap.fpc\command_line_version\m45.fits.fz&quot; -progress"/>
+        <Item16 Value="-r 2 -f &quot;D:\astap_test_files\short_exposures2\short_exposure_H-alpha-bin2x2-0.3sec_0_3s_20200818_200259280.fits&quot; -progress"/>
+        <Item17 Value="-r 2 -f &quot;D:\astap_test_files\short_exposures2\short_exposure_H-alpha-bin2x2-0.3sec_0_3s_20200818_200259280.fits&quot;"/>
+        <Item18 Value="-r 2 -f &quot;D:\astap_test_files\short_exposures2\1\short_exposure_H-alpha-bin2x2-0.3sec_0_3s_20200818_200259280.fits&quot;"/>
+        <Item19 Value="-r 2 -f &quot;D:\astap_test_files\short_exposures2\1\short_exposure_bin2x2-0.01sec_0_01s_20200818_203529215.fits&quot;"/>
+        <Item20 Value="-r 1 -f &quot;D:\astap_test_files\short_exposures easy\2_2_0_1s_-25.0C_20220315_215022845_easy.tif&quot;"/>
+      </List1>
+    </HistoryLists>
+  </ProjectSession>
+  <Debugging>
+    <BreakPoints>
+      <Item>
+        <Kind Value="bpkSource"/>
+        <WatchScope Value="wpsLocal"/>
+        <WatchKind Value="wpkWrite"/>
+        <Source Value="..\astap_main.pas"/>
+        <Line Value="13877"/>
+      </Item>
+      <Item>
+        <Kind Value="bpkSource"/>
+        <WatchScope Value="wpsLocal"/>
+        <WatchKind Value="wpkWrite"/>
+        <Source Value="..\astap_main.pas"/>
+        <Line Value="13884"/>
+      </Item>
+    </BreakPoints>
+    <Watches>
+      <Item>
+        <Expression Value="dec0*180/pi_"/>
+      </Item>
+      <Item>
+        <Expression Value="s"/>
+      </Item>
+      <Item>
+        <Expression Value="comment_line"/>
+      </Item>
+      <Item>
+        <Expression Value="key"/>
+      </Item>
+      <Item>
+        <Expression Value="index"/>
+      </Item>
+      <Item>
+        <Expression Value="startX"/>
+      </Item>
+      <Item>
+        <Expression Value="endX"/>
+      </Item>
+      <Item>
+        <Expression Value="startY"/>
+      </Item>
+      <Item>
+        <Expression Value="endY"/>
+      </Item>
+      <Item>
+        <Expression Value="fitsX"/>
+      </Item>
+      <Item>
+        <Expression Value="fitsY"/>
+      </Item>
+      <Item>
+        <Expression Value="quad_star_distances1"/>
+      </Item>
+    </Watches>
+  </Debugging>
+</CONFIG>

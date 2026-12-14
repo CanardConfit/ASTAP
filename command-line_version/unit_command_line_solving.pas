@@ -135,7 +135,7 @@ procedure reset_solution_vectors(factor: double); {reset the solution vectors}
 
 function SMedian(var list: array of double; leng: integer): double;{get median of an array of double. Declaring list as var is the fastest method for sending an open array background[0..1000]. Warning array is sorted and therefore modified. In unit_star_align a copy have to be made first!!!}
 
-function solve_image(img :Timage_array ) : boolean;{find match between image and star database}
+function solve_image(img :Timage_array; var hd: Theader; memo: TStrings) : boolean;{find match between image and star database}
 procedure bin_and_find_stars(img :Timage_array;binfactor:integer;cropping,hfd_min:double; max_stars: integer; out starlist3:Tstar_list; out short_warning : string);{bin, measure background, find stars}
 function report_binning_astrometric(height,arcsec_per_px:double) : integer;{select the binning}
 var
@@ -2175,7 +2175,7 @@ begin
 end;
 
 
-function add_sip(ra_database,dec_database:double) : boolean;
+function add_sip(head: Theader; const memo: TStrings;ra_database,dec_database:double) : boolean;
 var
   stars_measured,stars_reference         : TStarArray;
   trans_sky_to_pixel,trans_pixel_to_sky  : Ttrans;
@@ -2315,54 +2315,54 @@ begin
   B_3_0:=trans_pixel_to_sky.y30;
 
 
-  update_integer('A_ORDER =',' / Polynomial order, axis 1. Pixel to Sky         ',3);
-  update_float('A_0_0   =',' / SIP coefficient                                ',A_0_0);
-  update_float('A_1_0   =',' / SIP coefficient                                ',A_1_0);
-  update_float('A_0_1   =',' / SIP coefficient                                ',A_0_1);
-  update_float('A_2_0   =',' / SIP coefficient                                ',A_2_0);
-  update_float('A_1_1   =',' / SIP coefficient                                ',A_1_1);
-  update_float('A_0_2   =',' / SIP coefficient                                ',A_0_2);
-  update_float('A_3_0   =',' / SIP coefficient                                ',A_3_0);
-  update_float('A_2_1   =',' / SIP coefficient                                ',A_2_1);
-  update_float('A_1_2   =',' / SIP coefficient                                ',A_1_2);
-  update_float('A_0_3   =',' / SIP coefficient                                ',A_0_3);
+  update_integer(memo,'A_ORDER =',' / Polynomial order, axis 1. Pixel to Sky         ',3);
+  update_float(memo,'A_0_0   =',' / SIP coefficient                                ',A_0_0);
+  update_float(memo,'A_1_0   =',' / SIP coefficient                                ',A_1_0);
+  update_float(memo,'A_0_1   =',' / SIP coefficient                                ',A_0_1);
+  update_float(memo,'A_2_0   =',' / SIP coefficient                                ',A_2_0);
+  update_float(memo,'A_1_1   =',' / SIP coefficient                                ',A_1_1);
+  update_float(memo,'A_0_2   =',' / SIP coefficient                                ',A_0_2);
+  update_float(memo,'A_3_0   =',' / SIP coefficient                                ',A_3_0);
+  update_float(memo,'A_2_1   =',' / SIP coefficient                                ',A_2_1);
+  update_float(memo,'A_1_2   =',' / SIP coefficient                                ',A_1_2);
+  update_float(memo,'A_0_3   =',' / SIP coefficient                                ',A_0_3);
 
 
-  update_integer('B_ORDER =',' / Polynomial order, axis 2. Pixel to sky.        ',3);
-  update_float('B_0_0   =',' / SIP coefficient                                ' ,B_0_0);
-  update_float('B_0_1   =',' / SIP coefficient                                ' ,B_0_1);
-  update_float('B_1_0   =',' / SIP coefficient                                ' ,B_1_0);
-  update_float('B_2_0   =',' / SIP coefficient                                ' ,B_2_0);
-  update_float('B_1_1   =',' / SIP coefficient                                ' ,B_1_1);
-  update_float('B_0_2   =',' / SIP coefficient                                ' ,B_0_2);
-  update_float('B_3_0   =',' / SIP coefficient                                ' ,B_3_0);
-  update_float('B_2_1   =',' / SIP coefficient                                ' ,B_2_1);
-  update_float('B_1_2   =',' / SIP coefficient                                ' ,B_1_2);
-  update_float('B_0_3   =',' / SIP coefficient                                ' ,B_0_3);
+  update_integer(memo,'B_ORDER =',' / Polynomial order, axis 2. Pixel to sky.        ',3);
+  update_float(memo,'B_0_0   =',' / SIP coefficient                                ' ,B_0_0);
+  update_float(memo,'B_0_1   =',' / SIP coefficient                                ' ,B_0_1);
+  update_float(memo,'B_1_0   =',' / SIP coefficient                                ' ,B_1_0);
+  update_float(memo,'B_2_0   =',' / SIP coefficient                                ' ,B_2_0);
+  update_float(memo,'B_1_1   =',' / SIP coefficient                                ' ,B_1_1);
+  update_float(memo,'B_0_2   =',' / SIP coefficient                                ' ,B_0_2);
+  update_float(memo,'B_3_0   =',' / SIP coefficient                                ' ,B_3_0);
+  update_float(memo,'B_2_1   =',' / SIP coefficient                                ' ,B_2_1);
+  update_float(memo,'B_1_2   =',' / SIP coefficient                                ' ,B_1_2);
+  update_float(memo,'B_0_3   =',' / SIP coefficient                                ' ,B_0_3);
 
-  update_integer('AP_ORDER=',' / Inv polynomial order, axis 1. Sky to pixel.      ',3);
-  update_float('AP_0_0  =',' / SIP coefficient                                ',AP_0_0);
-  update_float('AP_1_0  =',' / SIP coefficient                                ',AP_1_0);
-  update_float('AP_0_1  =',' / SIP coefficient                                ',AP_0_1);
-  update_float('AP_2_0  =',' / SIP coefficient                                ',AP_2_0);
-  update_float('AP_1_1  =',' / SIP coefficient                                ',AP_1_1);
-  update_float('AP_0_2  =',' / SIP coefficient                                ',AP_0_2);
-  update_float('AP_3_0  =',' / SIP coefficient                                ',AP_3_0);
-  update_float('AP_2_1  =',' / SIP coefficient                                ',AP_2_1);
-  update_float('AP_1_2  =',' / SIP coefficient                                ',AP_1_2);
-  update_float('AP_0_3  =',' / SIP coefficient                                ',AP_0_3);
+  update_integer(memo,'AP_ORDER=',' / Inv polynomial order, axis 1. Sky to pixel.      ',3);
+  update_float(memo,'AP_0_0  =',' / SIP coefficient                                ',AP_0_0);
+  update_float(memo,'AP_1_0  =',' / SIP coefficient                                ',AP_1_0);
+  update_float(memo,'AP_0_1  =',' / SIP coefficient                                ',AP_0_1);
+  update_float(memo,'AP_2_0  =',' / SIP coefficient                                ',AP_2_0);
+  update_float(memo,'AP_1_1  =',' / SIP coefficient                                ',AP_1_1);
+  update_float(memo,'AP_0_2  =',' / SIP coefficient                                ',AP_0_2);
+  update_float(memo,'AP_3_0  =',' / SIP coefficient                                ',AP_3_0);
+  update_float(memo,'AP_2_1  =',' / SIP coefficient                                ',AP_2_1);
+  update_float(memo,'AP_1_2  =',' / SIP coefficient                                ',AP_1_2);
+  update_float(memo,'AP_0_3  =',' / SIP coefficient                                ',AP_0_3);
 
-  update_integer('BP_ORDER=',' / Inv polynomial order, axis 2. Sky to pixel.    ',3);
-  update_float('BP_0_0  =',' / SIP coefficient                                ',BP_0_0);
-  update_float('BP_1_0  =',' / SIP coefficient                                ',BP_1_0);
-  update_float('BP_0_1  =',' / SIP coefficient                                ',BP_0_1);
-  update_float('BP_2_0  =',' / SIP coefficient                                ',BP_2_0);
-  update_float('BP_1_1  =',' / SIP coefficient                                ',BP_1_1);
-  update_float('BP_0_2  =',' / SIP coefficient                                ',BP_0_2);
-  update_float('BP_3_0  =',' / SIP coefficient                                ',BP_3_0);
-  update_float('BP_2_1  =',' / SIP coefficient                                ',BP_2_1);
-  update_float('BP_1_2  =',' / SIP coefficient                                ',BP_1_2);
-  update_float('BP_0_3  =',' / SIP coefficient                                ',BP_0_3);
+  update_integer(memo,'BP_ORDER=',' / Inv polynomial order, axis 2. Sky to pixel.    ',3);
+  update_float(memo,'BP_0_0  =',' / SIP coefficient                                ',BP_0_0);
+  update_float(memo,'BP_1_0  =',' / SIP coefficient                                ',BP_1_0);
+  update_float(memo,'BP_0_1  =',' / SIP coefficient                                ',BP_0_1);
+  update_float(memo,'BP_2_0  =',' / SIP coefficient                                ',BP_2_0);
+  update_float(memo,'BP_1_1  =',' / SIP coefficient                                ',BP_1_1);
+  update_float(memo,'BP_0_2  =',' / SIP coefficient                                ',BP_0_2);
+  update_float(memo,'BP_3_0  =',' / SIP coefficient                                ',BP_3_0);
+  update_float(memo,'BP_2_1  =',' / SIP coefficient                                ',BP_2_1);
+  update_float(memo,'BP_1_2  =',' / SIP coefficient                                ',BP_1_2);
+  update_float(memo,'BP_0_3  =',' / SIP coefficient                                ',BP_0_3);
 end;
 
 
@@ -2914,7 +2914,7 @@ begin
 end;
 
 
-function solve_image(img :Timage_array) : boolean;{find match between image and star database}
+function solve_image(img :Timage_array; var hd: Theader; memo: TStrings) : boolean;{find match between image and star database}
 var
   nrstars_image,nrstars_required,max_distance,nr_quads, minimum_quads,binning,match_nr,
   database_density,limit,err, width2, height2                                                                              : integer;
@@ -2945,8 +2945,8 @@ begin
   width2:=length(img[0,0]); {width}
   height2:=length(img[0]);  {height}
 
-  if ((fov_specified=false) and (head.cdelt2<>0)) then {no FOV in native command line and head.cdelt2 in header}
-    fov_org:=apply_arctan(height2*abs(head.cdelt2)){calculate FOV. PI can give negative head.cdelt2}
+  if ((fov_specified=false) and (hd.cdelt2<>0)) then {no FOV in native command line and hd.cdelt2 in header}
+    fov_org:=apply_arctan(height2*abs(hd.cdelt2)){calculate FOV. PI can give negative hd.cdelt2}
   else
    fov_org:=min(180,strtofloat2(search_fov1));{use specfied FOV in stackmenu. 180 max to prevent runtime errors later}
 
@@ -2994,8 +2994,8 @@ begin
     database_density:=database_density*100;
 
   repeat {autoFOV loop}
-    dec_seed:=head.dec0; {store temporary}
-    ra_seed:=head.ra0;
+    dec_seed:=hd.dec0; {store temporary}
+    ra_seed:=hd.ra0;
 
     if autoFOV then
     begin
@@ -3044,7 +3044,7 @@ begin
     if force_oversize1=false then mess:=' normal' else mess:=' slow';
     memo2_message('ASTAP CLI solver version '+astap_version+#10+
                   'Search radius: '+ radius_search1+' degrees, '+#10+
-                  'Start position: '+prepare_ra(head.ra0,': ')+', '+prepare_dec(head.dec0,'d ')+#10+
+                  'Start position: '+prepare_ra(hd.ra0,': ')+', '+prepare_dec(hd.dec0,'d ')+#10+
                   'Image height: '+floattostrf2(fov_org,0,2)+' degrees'+#10+
                   'Binning: '+inttostr(binning)+'x'+inttostr(binning)+#10+
                   'Image dimensions: '+inttostr(width2)+'x'+inttostr(height2)+#10+
@@ -3197,7 +3197,7 @@ begin
                                                          (solution_vectorY[0]*(centerX) + solution_vectorY[1]*(centerY+1) +solution_vectorY[2]), {y}
                                                           1, {CCD scale}  ra7 ,dec7{equatorial position}); // the position 1 pixel away
 
-          crota2_rad:=-position_angle(ra7,dec7,ra_seed,dec_seed);//Position angle between a line from head.ra0,dec0 to ra1,dec1 and a line from head.ra0, dec0 to the celestial north . Rigorous method
+          crota2_rad:=-position_angle(ra7,dec7,ra_seed,dec_seed);//Position angle between a line from hd.ra0,dec0 to ra1,dec1 and a line from hd.ra0, dec0 to the celestial north . Rigorous method
           cdelt1_arcsec:=flipped_image*sqrt(sqr(solution_vectorX[0])+sqr(solution_vectorX[1])); // unit arcsec
           cdelt2_arcsec:=sqrt(sqr(solution_vectorY[0])+sqr(solution_vectorY[1])); //unit arcsec
           //mod 2025 ############################################################
@@ -3206,7 +3206,7 @@ begin
         else
           match_nr:=0;//This should not happen for the second solve but just in case
 
-      until ((solution=false) or  (match_nr>=2));{Maximum accurcy loop. After match possible on a corner do a second solve using the found head.ra0,dec0 for maximum accuracy USING ALL STARS}
+      until ((solution=false) or  (match_nr>=2));{Maximum accurcy loop. After match possible on a corner do a second solve using the found hd.ra0,dec0 for maximum accuracy USING ALL STARS}
 
     end; {enough quads in image}
   until ((autoFOV=false) or (solution) or (fov2<=fov_min)); {loop for autoFOV from 9.5 to 0.37 degrees. Will lock between 9.5*1.25 downto  0.37/1.25  or 11.9 downto 0.3 degrees}
@@ -3214,22 +3214,22 @@ begin
 
   if solution then
   begin
-    ang_sep(ra_seed,dec_seed,head.ra0,head.dec0, sep_search);{calculate search offset before updating head.ra0,head.dec0}
-    head.ra0:=ra_solved;//store solution
-    head.dec0:=dec_solved;
-    head.crpix1:=centerX+1;{center image in fits coordinate range 1..width2}
-    head.crpix2:=centery+1;
+    ang_sep(ra_seed,dec_seed,hd.ra0,hd.dec0, sep_search);{calculate search offset before updating hd.ra0,hd.dec0}
+    hd.ra0:=ra_solved;//store solution
+    hd.dec0:=dec_solved;
+    hd.crpix1:=centerX+1;{center image in fits coordinate range 1..width2}
+    hd.crpix2:=centery+1;
 
     memo2_message(#10+inttostr(nr_references)+ ' of '+ inttostr(nr_references2)+' quads selected matching within '+quad_tolerance1+' tolerance.'  {2 quads are required giving 8 star references or 3 quads giving 3 center quad references}
                  +#10+'Solution["] x:='+floattostr6(solution_vectorX[0])+'*x+ '+floattostr6(solution_vectorX[1])+'*y+ '+floattostr6(solution_vectorX[2])
                    +',  y:='+floattostr6(solution_vectorY[0])+'*x+ '+floattostr6(solution_vectorY[1])+'*y+ '+floattostr6(solution_vectorY[2]) );
     //  following doesn't give maximum angle accuracy, so is not used.
-    //    head.cd1_1:= - solution_vectorX[0]/3600;{/3600, arcsec to degrees conversion}
-    //    head.cd1_2:= - solution_vectorX[1]/3600;
-    //    head.cd2_1:= + solution_vectorY[0]/3600;
-    //    head.cd2_2:= + solution_vectorY[1]/3600;
+    //    hd.cd1_1:= - solution_vectorX[0]/3600;{/3600, arcsec to degrees conversion}
+    //    hd.cd1_2:= - solution_vectorX[1]/3600;
+    //    hd.cd2_1:= + solution_vectorY[0]/3600;
+    //    hd.cd2_2:= + solution_vectorY[1]/3600;
 
-    // position 1*flipped_image  pixels in direction head.crpix1
+    // position 1*flipped_image  pixels in direction hd.crpix1
     standard_equatorial( ra_database,dec_database,(solution_vectorX[0]*(centerX+flipped_image) + solution_vectorX[1]*(centerY) +solution_vectorX[2]), {x} //A pixel_aspect_ratio unequal of 1 is very rare, none square pixels
                                                   (solution_vectorY[0]*(centerX+flipped_image) + solution_vectorY[1]*(centerY) +solution_vectorY[2]), {y}
                                                   1, {CCD scale} ra7 ,dec7{equatorial position});
@@ -3237,17 +3237,17 @@ begin
     crota1_rad:=pi/2 - position_angle(ra7,dec7,ra_solved,dec_solved); //PA of the image +X axis (one pixel along CRPIX1, sign corrected for a flipped image), converted from north-referenced to the CROTA1 convention.
     if crota1_rad>pi then crota1_rad:=crota1_rad-2*pi;//keep within range -pi to +pi
 
-    head.cdelt1:=cdelt1_arcsec/3600;//convert from arc seconds to degrees
-    head.cdelt2:=cdelt2_arcsec/3600;
+    hd.cdelt1:=cdelt1_arcsec/3600;//convert from arc seconds to degrees
+    hd.cdelt2:=cdelt2_arcsec/3600;
 
 
-    head.cd1_1:=+head.cdelt1*cos(crota1_rad);
-    head.cd1_2:=-head.cdelt1*sin(crota1_rad)*flipped_image;
-    head.cd2_1:=+head.cdelt2*sin(crota2_rad)*flipped_image;
-    head.cd2_2:=+head.cdelt2*cos(crota2_rad);
+    hd.cd1_1:=+hd.cdelt1*cos(crota1_rad);
+    hd.cd1_2:=-hd.cdelt1*sin(crota1_rad)*flipped_image;
+    hd.cd2_1:=+hd.cdelt2*sin(crota2_rad)*flipped_image;
+    hd.cd2_2:=+hd.cdelt2*cos(crota2_rad);
 
-    head.crota2:=crota2_rad*180/pi;//convert to degrees
-    head.crota1:=crota1_rad*180/pi;
+    hd.crota2:=crota2_rad*180/pi;//convert to degrees
+    hd.crota1:=crota1_rad*180/pi;
 
 
     solved_in:='Solved in '+ floattostr(round((GetTickCount64 - startTick)/100)/10)+' sec.';{make string to report in FITS header.}
@@ -3255,10 +3255,10 @@ begin
     offset_found:=distance_to_string(sep_search ,sep_search)+'.';
     if ra_mount<99 then {mount position known and specified}
     begin
-      delta_ra_mount:=fnmodulo(ra_mount-head.ra0,2*pi); if delta_ra_mount>pi then delta_ra_mount:=delta_ra_mount-2*pi;//2026 fix, map to range -pi..+pi. The old expression pi*frac((ra_mount-head.ra0)/pi) removed multiples of pi instead of 2*pi and reported a wrong offset when the mount RA and solution RA are on opposite sides of 0h RA
-      ra_offset:=distance_to_string(sep_search, delta_ra_mount * cos((head.dec0+dec_mount)*0.5 {average dec}));
+      delta_ra_mount:=fnmodulo(ra_mount-hd.ra0,2*pi); if delta_ra_mount>pi then delta_ra_mount:=delta_ra_mount-2*pi;//2026 fix, map to range -pi..+pi. The old expression pi*frac((ra_mount-hd.ra0)/pi) removed multiples of pi instead of 2*pi and reported a wrong offset when the mount RA and solution RA are on opposite sides of 0h RA
+      ra_offset:=distance_to_string(sep_search, delta_ra_mount * cos((hd.dec0+dec_mount)*0.5 {average dec}));
 
-      dec_offset:=distance_to_string(sep_search,dec_mount - head.dec0);
+      dec_offset:=distance_to_string(sep_search,dec_mount - hd.dec0);
 
       mount_offset:=' Mount offset RA='+ra_offset+', DEC='+dec_offset;{ascii}
       mount_info:=' Mount Δα='+ra_offset+ ',  Δδ='+dec_offset+'. ';
@@ -3269,48 +3269,55 @@ begin
       mount_info:='';
     end;
 
-    memo2_message('Solution found: '+  prepare_ra(head.ra0,': ')+' '+prepare_dec(head.dec0,'d ') +#10+solved_in+' Δ was '+offset_found+' '+ mount_info+' Used stars down to magnitude: '+floattostrF2(mag2/10,0,1) );
+    memo2_message('Solution found: '+  prepare_ra(hd.ra0,': ')+' '+prepare_dec(hd.dec0,'d ') +#10+solved_in+' Δ was '+offset_found+' '+ mount_info+' Used stars down to magnitude: '+floattostrF2(mag2/10,0,1) );
     result:=true;
 
+    memo.BeginUpdate;
+
+    remove_key(memo, 'CHECKSUM=',false{one});//remove checksum written by fpack since it will be invalid due to change in the header
+
     if ((add_sip1) and
-      (add_sip(ra_database,dec_database))) then //takes about 50 ms sec due to the header update. Calculations are very fast
+      (add_sip(hd,memo, ra_database,dec_database))) then //takes about 50 ms sec due to the header update. Calculations are very fast
     begin
-      update_text ('CTYPE1  =',#39+'RA---TAN-SIP'+#39+'       / TAN (gnomic) projection + SIP distortions      ');
-      update_text ('CTYPE2  =',#39+'DEC--TAN-SIP'+#39+'       / TAN (gnomic) projection + SIP distortions      ');
+      update_text (memo, 'CTYPE1  =',#39+'RA---TAN-SIP'+#39+'       / TAN (gnomic) projection + SIP distortions      ');
+      update_text (memo, 'CTYPE2  =',#39+'DEC--TAN-SIP'+#39+'       / TAN (gnomic) projection + SIP distortions      ');
     end
     else
     begin
-      update_text ('CTYPE1  =',#39+'RA---TAN'+#39+'           / first parameter RA,    projection TANgential   ');
-      update_text ('CTYPE2  =',#39+'DEC--TAN'+#39+'           / second parameter DEC,  projection TANgential   ');
+      update_text (memo, 'CTYPE1  =',#39+'RA---TAN'+#39+'           / first parameter RA,    projection TANgential   ');
+      update_text (memo, 'CTYPE2  =',#39+'DEC--TAN'+#39+'           / second parameter DEC,  projection TANgential   ');
     end;
-    update_text ('CUNIT1  =',#39+'deg     '+#39+'           / Unit of coordinates                            ');
-    update_text ('EQUINOX =','              2000.0 / Equinox of coordinates                         ');  {the equinox is 2000 since the database is in 2000}
+    update_text (memo, 'CUNIT1  =',#39+'deg     '+#39+'           / Unit of coordinates                            ');
+    update_text (memo, 'RADESYS =',#39+'ICRS    '+#39+'           / International Celestial Reference System       ');
+    update_text (memo, 'EQUINOX =','              2000.0 / Equinox of coordinates                         ');  {the equinox is 2000 since the database is in 2000}
 
-    update_float  ('CRPIX1  =',' / X of reference pixel                           ' ,head.crpix1);
-    update_float  ('CRPIX2  =',' / Y of reference pixel                           ' ,head.crpix2);
+    update_float  (memo, 'CRPIX1  =',' / X of reference pixel                           ' ,hd.crpix1);
+    update_float  (memo, 'CRPIX2  =',' / Y of reference pixel                           ' ,hd.crpix2);
 
-    update_float  ('CRVAL1  =',' / RA of reference pixel (deg)                    ' ,head.ra0*180/pi);
-    update_float  ('CRVAL2  =',' / DEC of reference pixel (deg)                   ' ,head.dec0*180/pi);
+    update_float  (memo, 'CRVAL1  =',' / RA of reference pixel (deg)                    ' ,hd.ra0*180/pi);
+    update_float  (memo, 'CRVAL2  =',' / DEC of reference pixel (deg)                   ' ,hd.dec0*180/pi);
 
-    update_float  ('CDELT1  =',' / X pixel size (deg)                             ' ,head.cdelt1);
-    update_float  ('CDELT2  =',' / Y pixel size (deg)                             ' ,head.cdelt2);
+    update_float  (memo, 'CDELT1  =',' / X pixel size (deg)                             ' ,hd.cdelt1);
+    update_float  (memo, 'CDELT2  =',' / Y pixel size (deg)                             ' ,hd.cdelt2);
 
-    update_float  ('CROTA1  =',' / Image twist of X axis        (deg)             ' ,head.crota1);
-    update_float  ('CROTA2  =',' / Image twist of Y axis        (deg)             ' ,head.crota2);
+    update_float  (memo, 'CROTA1  =',' / Image twist of X axis        (deg)             ' ,hd.crota1);
+    update_float  (memo, 'CROTA2  =',' / Image twist of Y axis        (deg)             ' ,hd.crota2);
 
-    update_float  ('CD1_1   =',' / CD matrix to convert (x,y) to (Ra, Dec)        ' ,head.cd1_1);
-    update_float  ('CD1_2   =',' / CD matrix to convert (x,y) to (Ra, Dec)        ' ,head.cd1_2);
-    update_float  ('CD2_1   =',' / CD matrix to convert (x,y) to (Ra, Dec)        ' ,head.cd2_1);
-    update_float  ('CD2_2   =',' / CD matrix to convert (x,y) to (Ra, Dec)        ' ,head.cd2_2);
-    update_text   ('PLTSOLVD=','                   T / Astrometric solved by ASTAP_CLI v'+astap_version+'.   ');
-    update_text   ('COMMENT 7', solved_in+' Offset was '+offset_found+mount_offset);
+    update_float  (memo, 'CD1_1   =',' / CD matrix to convert (x,y) to (Ra, Dec)        ' ,hd.cd1_1);
+    update_float  (memo, 'CD1_2   =',' / CD matrix to convert (x,y) to (Ra, Dec)        ' ,hd.cd1_2);
+    update_float  (memo, 'CD2_1   =',' / CD matrix to convert (x,y) to (Ra, Dec)        ' ,hd.cd2_1);
+    update_float  (memo, 'CD2_2   =',' / CD matrix to convert (x,y) to (Ra, Dec)        ' ,hd.cd2_2);
+    update_text   (memo, 'PLTSOLVD=','                   T / Astrometric solved by ASTAP_CLI v'+astap_version+'.   ');
+    update_text   (memo, 'COMMENT 7', solved_in+' Offset was '+offset_found+mount_offset);
+
+    memo.EndUpdate;
 
 
-    vfov:=apply_arctan(height2*head.cdelt2);
+    vfov:=apply_arctan(height2*hd.cdelt2);
     if ((fov_org > 1.05 * (vfov)) or (fov_org < 0.95 * (vfov)))  then    //in astap hd.cdelt2 is always positive. No need for absolute function
     begin
-      if head.xpixsz<>0 then suggest_str:='Warning scale was inaccurate! Set FOV='+floattostrF2(height2*head.cdelt2,0,2)+'d, scale='+floattostrF2(head.cdelt2*3600,0,1)+'", FL='+inttostr(round((180/(pi*1000)*head.xpixsz/head.cdelt2)) )+'mm'
-                   else suggest_str:='Warning scale was inaccurate! Set FOV='+floattostrF2(height2*head.cdelt2,0,2)+'d, scale='+floattostrF2(head.cdelt2*3600,0,1)+'"';
+      if hd.xpixsz<>0 then suggest_str:='Warning scale was inaccurate! Set FOV='+floattostrF2(height2*hd.cdelt2,0,2)+'d, scale='+floattostrF2(hd.cdelt2*3600,0,1)+'", FL='+inttostr(round((180/(pi*1000)*hd.xpixsz/hd.cdelt2)) )+'mm'
+                   else suggest_str:='Warning scale was inaccurate! Set FOV='+floattostrF2(height2*hd.cdelt2,0,2)+'d, scale='+floattostrF2(hd.cdelt2*3600,0,1)+'"';
       memo2_message(suggest_str);
       warning_str:=suggest_str+warning_str;
     end;
@@ -3318,14 +3325,14 @@ begin
   else
   begin
     memo2_message('No solution found!  :(');
-    update_text   ('PLTSOLVD=','                   F / No plate solution found.   ');
-    remove_key('COMMENT 7',false{all});
+    update_text   (memo, 'PLTSOLVD=','                   F / No plate solution found.   ');
+    remove_key(memo,'COMMENT 7',false{all});
   end;
 
   warning_str:=warning_str + warning_downsample; {add the last warning from loop autoFOV}
   if warning_str<>'' then
   begin
-    update_longstr('WARNING =',warning_str);{update or insert long str including single quotes}
+    update_longstr(memo,'WARNING =',warning_str);{update or insert long str including single quotes}
   end;
 
   if database_type=1 then wide_field_stars:=nil; {free wide_field_database}

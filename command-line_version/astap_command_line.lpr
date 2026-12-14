@@ -53,7 +53,7 @@ type
 function fits_file_name(inp : string): boolean; {fits file name?}
 begin
   inp:=uppercase(extractfileext(inp));
-  result:=((inp='.FIT') or (inp='.FITS') or (inp='.FTS'));
+  result:=((inp='.FIT') or (inp='.FITS') or (inp='.FTS') or (inp='.FZ'));{.fz is a Rice compressed fits file. Its header is updated without touching the compressed data}
 end;
 
 
@@ -215,18 +215,18 @@ begin
     extractspecified2:=hasoption('extract2');//this option will happen after solving
     if extractspecified2 then add_sip1:=true;//force sip for high accuracy solving
 
-    if ((file_loaded) and (solve_image(img_loaded ))) then {find plate solution}
+    if ((file_loaded) and (solve_image(img_loaded ,head,memo1))) then {find plate solution}
     begin
       write_ini(filename_output,true);{write solution to ini file}
 
-      add_long_comment('cmdline:'+cmdline);{log command line in wcs file}
+      add_long_comment(memo1,'cmdline:'+cmdline);{log command line in wcs file}
 
       if hasoption('update') then  //write error
       begin
         if fits_file_name(filename2) then
-          wresult:=savefits_update_header(filename2)
+          wresult:=savefits_update_header(memo1,head,filename2)
         else
-          wresult:=save_fits16bit(img_loaded,ChangeFileExt(filename2,'.fits'));{save original png,tiff jpg to 16 bits fits file}
+          wresult:=save_fits16bit(img_loaded,memo1,head,ChangeFileExt(filename2,'.fits'));{save original png,tiff jpg to 16 bits fits file}
 
         if wresult=false then
         begin
@@ -235,10 +235,10 @@ begin
         end;
       end;
 
-      remove_key('NAXIS1  =',true{one});
-      remove_key('NAXIS2  =',true{one});
-      update_integer('NAXIS   =',' / Minimal header                                 ' ,0);{2 for mono, 3 for colour}
-      update_integer('BITPIX  =',' /                                                ' ,8);
+      remove_key(memo1,'NAXIS1  =',false{one});
+      remove_key(memo1,'NAXIS2  =',false{one});
+      update_integer(memo1, 'NAXIS   =',' / Minimal header                                 ' ,0);{2 for mono, 3 for colour}
+      update_integer(memo1, 'BITPIX  =',' /                                                ' ,8);
 
       if hasoption('wcs') then
         write_astronomy_wcs(filename_output)  {write WCS astronomy.net style}

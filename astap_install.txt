@@ -1,0 +1,14 @@
+The ASTAP, Astrometric stacking program installation is now completed. This message is available as astap_install.txt. 
+
+This program can view, solve, annotate and stack astronomical images.
+
+In case you have problems you could post a question at the forum: https://sourceforge.net/p/astap-program/discussion/
+
+Clear skies, Han Kleijn
+
+Copyright (C) 2018, 2019 by Han Kleijn, www.hnsky.org. Email: han.k.. at...hnsky.org
+
+This program is free software: you can redistribute it and/or modify it under the terms of the Mozilla Public License, v. 2.0. This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. 
+
+This setup program was made with the free installer www.innosetup.com.
+ 

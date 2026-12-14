@@ -1966,6 +1966,9 @@ begin
 
     memo.BeginUpdate;
 
+    remove_key(memo, 'CHECKSUM=',false{one});//remove checksum written by fpack since it will be invalid due to change in the header. Astropy writes CHECKSUM/DATASUM when you save with checksum=True
+    remove_key(memo,'DATASUM =',false); //new pixel data
+
     if ((stackmenu1.add_sip1.Checked) and
       (add_sip(hd, memo, ra_database, dec_database)))
     then //takes about 50 ms sec due to the header update. Calculations are very fast
@@ -1982,6 +1985,7 @@ begin
 
     update_text(memo, 'HFD_MEAN= ',floattostr2(mean_hfd)+'                / Mean HFD. Could be higher then median HFD.     ');//just for info
     update_text(memo, 'CUNIT1  =', #39 + 'deg     ' + #39 + '           / Unit of coordinates                            ');
+    update_text(memo, 'RADESYS =',#39  + 'ICRS    ' + #39 + '           / International Celestial Reference System       ');
 
     update_text(memo, 'EQUINOX =','              2000.0 / Equinox of coordinates                         ');  {the equinox is 2000 since the database is in 2000}
 

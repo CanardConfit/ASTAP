@@ -3902,7 +3902,7 @@ begin
         end;
 
         if ((fits_file_name(filename_old)) or (tiff_file_name(filename_old))) then
-          success:=save_fits_tiff_secure(img_loaded,mainform1.memo1.lines,filename2,head.bitpix){guarantee no file is lost}
+          success:=save_fits_tiff_secure(img_loaded,mainform1.memo1.lines,head, filename2){guarantee no file is lost}
 
         else
         begin
@@ -4944,6 +4944,7 @@ var
   path1,filen : string;
   file_list: array of string;
   specified  : boolean;
+  head       : theader; //local theader
 begin
 
   result:=false;{just in case no flat-dark are found}
@@ -8004,7 +8005,7 @@ begin
 
           if solve_image(img_temp,headx,memox,ra_radians,dec_radians, True  {get hist},false {check filter}) then
           begin{match between loaded image and star database}
-            if save_fits_tiff_secure(img_temp,memox,filename1,headx.bitpix)=false then
+            if save_fits_tiff_secure(img_temp,memox,headx,filename1)=false then
             begin
               ShowMessage('Write error !!' + filename2);
               exit;//go to finally at the end
@@ -9297,7 +9298,7 @@ begin
   //  success:=save_tiff16_secure(img_loaded,mainform1.memo1.lines, filename2);
  //   success:=save_tiff_secure(img_loaded,mainform1.memo1.lines,filename2,head.bitpix); {guarantee no file is lost}
 
-  if save_fits_tiff_secure(img_loaded,mainform1.memo1.lines,filename2,head.bitpix)=false then //guarantee no file is lost
+  if save_fits_tiff_secure(img_loaded,mainform1.memo1.lines,head,filename2)=false then //guarantee no file is lost
   begin
     memo2_message('Abort. Could not save photometric updated file: '+filename2);
     exit;
@@ -9574,7 +9575,7 @@ begin
        //   success:=save_tiff16_secure(img_loaded,mainform1.memo1.lines, filename2);
         //{guarantee no file is lost}
 
-        if save_fits_tiff_secure(img_loaded,mainform1.memo1.lines, filename2,head.bitpix)=false then {guarantee no file is lost}
+        if save_fits_tiff_secure(img_loaded,mainform1.memo1.lines, head, filename2)=false then {guarantee no file is lost}
         begin
           ShowMessage('Write error !!' + filename2);
           break;
@@ -10800,7 +10801,7 @@ var
 
         function save_fits_tiff : boolean;
         begin
-          result:=save_fits_tiff_secure(img_temp,memox, filename1,headx.bitpix); {guarantee no file is lost}
+          result:=save_fits_tiff_secure(img_temp,memox, headx,filename1); {guarantee no file is lost}
           if result=false then ShowMessage('Write error !!' + filename1);
         end;
 
@@ -10970,7 +10971,7 @@ begin
                   Lv.Items.item[c].subitems.Strings[L_sqm]:=floattostrF(headx.sqmfloat,FFfixed,0,2);
                   if fits_file_name(filename1) then
                   begin
-                    result:=savefits_update_header(memox,filename1);//header plus orginal image only. Do not save as dark calibrated
+                    result:=savefits_update_header(memox,headX, filename1);//header plus orginal image only. Do not save as dark calibrated
                     if result=false then
                        break;
                   end
@@ -12545,7 +12546,7 @@ begin
   begin
     if fits_file_name(filename2) then
     begin
-      Result:=savefits_update_header(memo,filename2);
+      Result:=savefits_update_header(memo,hd,filename2);
     end
     else
      result:=save_tiff_new(img,filename2, memo.text,hd.bitpix,false {flip H},false {flip V}, true{overwrite}, 1 {compression}); //save to TIFF file
@@ -13416,7 +13417,7 @@ begin
 
           plot_mpcorb(StrToInt(maxcount_asteroid), strtofloat2(maxmag_asteroid), True {add_annotations},true {use asteroid buffer. Was loaded by analyse_objects_visible});
 
-          if save_fits_tiff_secure(img_loaded,mainform1.memo1.lines, filename2,head.bitpix)= False then
+          if save_fits_tiff_secure(img_loaded,mainform1.memo1.lines, head, filename2)= False then
           begin
             ShowMessage('Write error !!' + filename2);
             Screen.Cursor:=crDefault;
