@@ -16,7 +16,7 @@ uses
 function read_stars_online(telescope_ra,telescope_dec,search_field, magli: double): boolean;{read star from star database}
 procedure convert_magnitudes(passband : string); //convert gaia magnitude to a new magnitude
 function transform_gaia(filter : string; magG,magBP,magRP: double):double;//transformation of Gaia magnitudes
-procedure report_one_star_magnitudes(ra,dec : double; out b,v,r,i,sg,sr,si,g,bp,rp :double); //report the database magnitudes for a specfic position. Not efficient but simple
+procedure report_one_star_magnitudes(ra,dec : double; out b,v,r,i,sg,sr,si,g,bp,rp :double;out source_id:int64); //report the database magnitudes for a specfic position. Not efficient but simple
 
 var
   online_database : Tstar_list;//The output. Filled with ra,dec,magn
@@ -89,6 +89,12 @@ begin
           end;
         end
         else
+        if filter='U' then //Johnson-U, rough. Fit to Pecaut & Mamajek dwarf colours (B9V..M3V), rms 0.04 vs table, real scatter 0.1..0.3 mag. Developped by Opus 5.5 Claude.ai
+        begin
+          if ((BminR>-0.12) and (BminR<2.5)) then
+            result:=magG + 0.07792 + BminR*(2.2489 + BminR*(-8.6031 + BminR*(15.508 + BminR*(-10.513 + BminR*(3.0761 - 0.32829*BminR)))));
+        end
+        else
         if filter='SR' then //SDSS-r
         begin
           if ((BminR>0.0) and (BminR<3.0)) then
@@ -123,10 +129,11 @@ begin
 end;
 
 
-procedure report_one_star_magnitudes(ra,dec : double; out b,v,r,i,sg,sr,si,g,bp,rp :double); //report the database magnitudes for a specfic position. Not efficient but simple
+procedure report_one_star_magnitudes(ra,dec : double; out b,v,r,i,sg,sr,si,g,bp,rp :double; out source_id:int64); //report the database magnitudes for a specfic position. Not efficient but simple
 var
   j : integer;
   sep : double;
+  source_d: Double absolute source_id;// Absolute variable (same memory location. This allows storing values as 1729381947673099648 as double
 begin
   b:=0;
   v:=0;
@@ -157,6 +164,8 @@ begin
       g:=online_database[2,j]{G};
       bp:=online_database[3,j]{BP};
       rp:=online_database[4,j]{RP};
+      {[5,j] is reserved for transformed magnitudes}
+      source_d:=online_database[6,j]; //convert to source_id as original integer using absolute source_id;
       break;
     end;
   end;
@@ -167,9 +176,14 @@ end;
 procedure extract_stars(slist:Tstringlist); //extract stars
 var
   regel  : string;
-  p1,p2,p3,p4,count,count2,err : integer;
+  p1,p2,p3,p4,p5,count,count2, err : integer;
   g,bp,rp,ra,dec   : double;
   datalines : boolean;
+
+  source_id: Int64; // for large nuumbers like 1729381947673099648
+  source_d : Double absolute source_id;
+
+  // Absolute variable (same memory location)
 //  thestars : array of array of double;
 //  magn_histogram : array [0..23*40] of integer;//contains magnitude count from 0.0 to magnitude 23.0 in steps of 0.025 magnitude
 begin
@@ -185,7 +199,7 @@ begin
   count2:=0;
   database_passband_active:=''; //By definition since new stars are loaded. So the procedure convert_magnitudes should convert the magnitudes again.
 
-  setlength(online_database,6,slist.count);//position 5 will contain later the converted magnitude
+  setlength(online_database,7,slist.count);//position 5 will contain later the converted magnitude, position 6 contains the Gaia source indentifier
   count:=35;{skip first part}
   while count<slist.count-2 do
   begin
@@ -198,6 +212,7 @@ begin
       p2:=posex(' ',regel,p1+3);//there could be two spaces so skip at least 3
       p3:=posex(' ',regel,p2+3);
       p4:=posex(' ',regel,p3+3);
+      p5:=posex(' ',regel,p4+3);
       if ((p3>0) and (ord(regel[1])>=48) and (ord(regel[1])<=57)) then //this is a real line of the star list. number lines between  char(48) and char(57)
       begin
         val(copy(regel,1,p1-1),ra,err);//ra
@@ -209,9 +224,15 @@ begin
 
         val(copy(regel,p3+1,p4-p3-1),bp,err);//Bp
         online_database[3,count2]:=bp;
-        val(copy(regel,p4+1,99),rp,err);//Rp
+
+        val(copy(regel,p4+1,p5-p4-1),rp,err);//Rp
         online_database[4,count2]:=rp;
+
         online_database[5,count2]:=bp;//store default the BP magnitude here. Could be calculated V, B or R later
+
+        val(copy(regel,p5+1,99),source_id,err);//source number
+        online_database[6,count2]:=source_d ;//store as double
+
         inc(count2);//stars read
       end;
     end {correct line of star list}
@@ -223,7 +244,7 @@ begin
     end;
   end;
 
-  SetLength(online_database,6,count2);{set array length}
+  SetLength(online_database,7,count2);{set array length}
  // memo2_message(inttostr(count2)+' Gaia stars available');
 end;
 
@@ -254,7 +275,7 @@ begin
     if search_field*180/pi>=3.5 then
       memo2_message('Warning, for this large FOV the star retrieval from Vizier will likely take minutes or fail!!!');
 
-    url:=stackmenu1.vizier_server1.text+'/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=200000&BPmag=%3C'+mag_lim;  //send < as %3C
+    url:=stackmenu1.vizier_server1.text+'/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag,Source&-c='+ra8+sgn+dec8+window_size+'&-out.max=200000&BPmag=%3C'+mag_lim;  //send < as %3C
     //url:='http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=200000&BPmag=%3C'+mag_lim; //send < as %3C
        // http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c=41.9723905228%2B15.5128350596&-c.bs=9968.171892/9968.171892&-out.max=200000&BPmag=<16.90
 

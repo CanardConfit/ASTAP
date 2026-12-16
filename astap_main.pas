@@ -87,7 +87,7 @@ uses
   IniFiles;{for saving and loading settings}
 
 const
-  astap_version='2026.11.29';  //  astap_version := {$I %DATE%} + ' ' + {$I %TIME%};
+  astap_version='2026.12.16';  //  astap_version := {$I %DATE%} + ' ' + {$I %TIME%};
 type
   tshapes = record //a shape and it positions
               shape : Tshape;
@@ -9860,10 +9860,10 @@ begin
       dum:=Sett.ReadString('stack','contour_gaus',''); if dum<>'' then stackmenu1.contour_gaussian1.text:=dum;
       dum:=Sett.ReadString('stack','contour_sd',''); if dum<>'' then stackmenu1.contour_sigma1.text:=dum;
       dum:=Sett.ReadString('stack','contour_grid',''); if dum<>'' then stackmenu1.detection_grid1.text:=dum;
-      groupsizeStr:=Sett.ReadString('stack','groupsize','');
 
       c:=Sett.ReadInteger('stack','vizier',0); stackmenu1.vizier_server1.itemindex:=c;
       c:=Sett.ReadInteger('stack','simbad',0); stackmenu1.simbad_server1.itemindex:=c;
+      dum:=Sett.ReadString('stack','timeout',''); stackmenu1.simbad_server1.itemindex:=c;
 
 
       obscode:=Sett.ReadString('aavso','obscode',''); {photometry}
@@ -12946,7 +12946,6 @@ var
   hfd1,star_fwhm,snr,flux,xc,yc,detection_level,hfd_min,adu_e  : double;
   img_sa : Timage_array;
   saturation_level : single;
-
 begin
 
   SetLength(stars,5,5000);{set array length}
@@ -13303,14 +13302,17 @@ procedure Tmainform1.annotate_with_measured_magnitudes1Click(Sender: TObject);
 var
   size, i, starX, starY,magn,fontsize,text_height,text_width,dum,formalism    : integer;
   Fliphorizontal, Flipvertical  : boolean;
-  magnitude,raM,decM,v,b,rc,ic,sg,sr,si,g,bp,rp : double;
-
+  magnitude,raM,decM,v,b,rc,ic,sg,sr,si,g,bp,rp: double;
+  source_id                                    : int64;
   stars : Tstar_list;
   subframe : boolean;
   report,rastr,decstr : string;
+  local_database : boolean;
 begin
   if head.naxis=0 then exit; {file loaded?}
   Screen.Cursor:=crHourglass;{$IfDef Darwin}{$else}application.processmessages;{$endif}// Show hourglass cursor, processmessages is for Linux. Note in MacOS processmessages disturbs events keypress for lv_left, lv_right key
+
+  Clipboard.AsText:='Working...';
 
   subframe:=(sender=export_star_info1); //report. full frame or sub section
   formalism:=mainform1.Polynomial1.itemindex;
@@ -13341,32 +13343,44 @@ begin
   mainform1.image1.Canvas.Pen.Color := clred;
   mainform1.image1.Canvas.Pen.mode := pmXor;
 
+  local_database:=pos('On',stackmenu1.reference_database1.text)=0; //local database
 
   if subframe then //report
   begin
-    if head.magn_limit>gaia_magn_limit then //go deeper
-      if read_stars_online(head.ra0,head.dec0,(pi/180)*min(180,max(head.height,head.width)*abs(head.cdelt2)), head.magn_limit+1.0 {max_magnitude, one magnitude extra})= false then
-       begin
-         memo2_message('Error. failure accessing Vizier for Gaia star database!');
-          Clipboard.AsText:='Error. failure accessing Vizier for Gaia star database!';
-         Screen.Cursor:=crDefault;
-         exit;
-       end;
-
-
 
 
     if startX>stopX then begin dum:=stopX; stopX:=startX; startX:=dum; end;{swap}
     if startY>stopY then begin dum:=stopY; stopY:=startY; startY:=dum; end;
+    if local_database then
+      report:='Local reference database selected. See tab photometry "Gaia comp. star='+stackmenu1.reference_database1.text+'".'+#10
+    else
+      report:='Online reference database selected. See tab photometry "Gaia comp. star='+stackmenu1.reference_database1.text+'". Select local to speed up.'+#10;
+
     measure_magnitudes(img_loaded,head,14,startX,startY,stopX,stopY,false{histogram update},true {deep},stars);
-    report:=magn_limit_str+#10;
+    report:=report+magn_limit_str+#10;
     report:=report+'Passband filter used: '+head.filter_name+#10;
     report:=report+'Passband database='+head.passband_database+#10;
     report:=report+'Magnitudes are only valid if passband filter and passband database are compatible. E.g. CV=BP, G=V, R=R, B=B.'+#10;
-    report:=report+'Option 1) Select in tab photometry a local database and in tab alignment the local database (standard=BP or V50=V)'+#10;
-    report:=report+'Option 2) Select an online database in tab photometry.'+#10+#10;
-    report:=report+'Saturated stars are excluded to avoid photometric errors. For photometry purposes ignore stars with a low SNR value (SNR<30).'+#10+#10;
-    report:=report+'fitsX'+#9+'fitsY'+#9+'HFD'+#9+'α[°]'+#9+'δ[°]'+#9+'ADU'+#9+'SNR'+#9+'Magn_measured'+#9+'|'+#9+'Gaia-V'+#9+'Gaia-B'+#9+'Gaia-R'+#9+'Gaia-SG'+#9+'Gaia-SR'+#9+'Gaia-SI'+#9+'Gaia-G'+#9+'Gaia-BP'+#9+'Gaia-RP'+#10;
+    report:=report+'Saturated stars are excluded to avoid photometric errors. For photometry purposes ignore stars with a low SNR value (SNR<30).'+#10;
+
+    if local_database then
+    begin
+      report:=report+#10;
+      report:=report+'fitsX'+#9+'fitsY'+#9+'HFD'+#9+'α[°]'+#9+'δ[°]'+#9+'ADU'+#9+'SNR'+#9+head.filter_name+'_magn'+#10;
+    end
+    else
+    begin
+      if head.magn_limit>gaia_magn_limit then //go deeper
+        if read_stars_online(head.ra0,head.dec0,(pi/180)*min(180,max(head.height,head.width)*abs(head.cdelt2)), head.magn_limit+1.0 {max_magnitude, one magnitude extra})= false then
+         begin
+           memo2_message('Error. failure accessing Vizier for Gaia star database!');
+            Clipboard.AsText:='Error. failure accessing Vizier for Gaia star database!';
+           Screen.Cursor:=crDefault;
+           exit;
+         end;
+      report:=report+'All reported Gaia magnitudes except Gaia-G, Gaia-BP, Gaia-RP are transformed values using the documentated transformation factors.'+#10+#10;
+      report:=report+'fitsX'+#9+'fitsY'+#9+'HFD'+#9+'α[°]'+#9+'δ[°]'+#9+'ADU'+#9+'SNR'+#9+head.filter_name+'_magn'+#9+'|'+#9+'Gaia-V'+#9+'Gaia-B'+#9+'Gaia-Rc'+#9+'Gaia-Ic'+#9+'Gaia-SG'+#9+'Gaia-SR'+#9+'Gaia-SI'+#9+'Gaia-G'+#9+'Gaia-BP'+#9+'Gaia-RP'+#9+'Source_id'#10;
+    end;
   end
   else
     measure_magnitudes(img_loaded,head,14,0,0,head.width-1,head.height-1,false{histogram update},true {deep},stars);
@@ -13400,11 +13414,16 @@ begin
         rastr:=floattostrF(raM*180/pi,FFfixed,9,6);
         decstr:=floattostrF(decM*180/pi,FFfixed,9,6);
 
-        report_one_star_magnitudes(raM,decM, {out} b,v,rc,ic,sg,sr,si,g,bp,rp ); //report the database magnitudes for a specfic position. Not efficient but simple
+        report:=report+floattostrF(1+stars[0,i],FFfixed,6,2)+#9+floattostrF(1+stars[1,i],FFfixed,6,2)+#9+floattostrF(stars[2,i],FFfixed,5,3)+#9+rastr+#9+decstr+#9+floattostrF(1+stars[3,i],FFfixed,8,0)+#9+floattostrF(stars[4,i]{SNR},FFfixed,5,0)+#9+floattostrF(magnitude,FFfixed,5,3);
 
-        report:=report+floattostrF(1+stars[0,i],FFfixed,6,2)+#9+floattostrF(1+stars[1,i],FFfixed,6,2)+#9+floattostrF(stars[2,i],FFfixed,5,3)+#9+rastr+#9+decstr+#9+floattostrF(1+stars[3,i],FFfixed,8,0)+#9+floattostrF(stars[4,i]{SNR},FFfixed,5,0)+#9+floattostrF(magnitude,FFfixed,5,3)+#9+'|'
-                      +#9+floattostrF(v,FFfixed,5,3)+#9+floattostrF(b,FFfixed,5,3)+#9+floattostrF(rc,FFfixed,5,3)+#9+floattostrF(ic,FFfixed,5,3)+#9+floattostrF(sg,FFfixed,5,3)+#9+floattostrF(sr,FFfixed,5,3)+#9+floattostrF(si,FFfixed,5,3)
-                      +#9+floattostrF(g,FFfixed,5,3)+#9+floattostrF(bp,FFfixed,5,3)+#9+floattostrF(rp,FFfixed,5,3)+ #10;
+        if local_database=false then
+        begin
+          report_one_star_magnitudes(raM,decM, {out} b,v,rc,ic,sg,sr,si,g,bp,rp,source_id); //report the database magnitudes for a specfic position. Not efficient but simple
+          report:=report+#9+'|'+#9+floattostrF(v,FFfixed,5,3)+#9+floattostrF(b,FFfixed,5,3)+#9+floattostrF(rc,FFfixed,5,3)+#9+floattostrF(ic,FFfixed,5,3)+#9+floattostrF(sg,FFfixed,5,3)+#9+floattostrF(sr,FFfixed,5,3)+#9+floattostrF(si,FFfixed,5,3)
+                               +#9+floattostrF(g,FFfixed,5,3)+#9+floattostrF(bp,FFfixed,5,3)+#9+floattostrF(rp,FFfixed,5,3)+#9+floattostrF(source_id,FFfixed,0,0)+#10;
+        end
+        else
+          report:=report+#10;
       end;
     end;
   end
@@ -13430,8 +13449,6 @@ begin
   begin// to Clipboard
     Clipboard.AsText:=report;
   end;
-
-  stars:=nil;
 
   Screen.Cursor:=crDefault;
 end;
