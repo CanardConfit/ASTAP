@@ -473,6 +473,9 @@ begin
     if filter=filter_B then  //Blue
       result:=strtofloat1(vsp[vsp_vsx_list[theindex].index].Bmag)
     else
+    if filter=filter_U then  //Ultraviolet
+      result:=strtofloat1(vsp[vsp_vsx_list[theindex].index].Umag)
+    else
     if filter=filter_I then //I magnitude
       result:=strtofloat1(vsp[vsp_vsx_list[theindex].index].Imag)
     else
@@ -2790,7 +2793,7 @@ begin
 
            if gaia_ensemble then //else comparison stars are used.
              if stackmenu1.ListView7.Items.item[c].SubitemImages[P_calibration]<>SubItemImages[c] then
-                comp_magn_info:=comp_magn_info+'  WARNING INCOMPATIBLE FILTER AND DATABASE PASSBAND! VALID FILTERS CV/V/TG/TB/TR/G/B/R/SI/SR/SG.';
+                comp_magn_info:=comp_magn_info+'  WARNING INCOMPATIBLE FILTER AND DATABASE PASSBAND! VALID FILTERS CV/U/V/TG/G/TB/B/R/TR/SI/SR/SG.';
 
            if stackmenu1.disable_autocenter1.checked then comp_magn_info:=comp_magn_info+' Autocenter disabled. ';//warning
 

@@ -4,7 +4,7 @@
     <PathDelim Value="\"/>
     <Version Value="12"/>
     <BuildModes Active="Default"/>
-    <Units Count="21">
+    <Units Count="22">
       <Unit0>
         <Filename Value="astap_command_line.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -16,7 +16,6 @@
       <Unit1>
         <Filename Value="unit_command_line_solving.pas"/>
         <IsPartOfProject Value="True"/>
-        <IsVisibleTab Value="True"/>
         <EditorIndex Value="2"/>
         <TopLine Value="2156"/>
         <CursorPos X="39" Y="2178"/>
@@ -26,7 +25,7 @@
       <Unit2>
         <Filename Value="unit_command_line_general.pas"/>
         <IsPartOfProject Value="True"/>
-        <EditorIndex Value="3"/>
+        <EditorIndex Value="4"/>
         <TopLine Value="1378"/>
         <CursorPos X="22" Y="1412"/>
         <UsageCount Value="200"/>
@@ -57,7 +56,7 @@
       </Unit5>
       <Unit6>
         <Filename Value="unit_command_line_star_database.pas"/>
-        <EditorIndex Value="5"/>
+        <EditorIndex Value="6"/>
         <TopLine Value="3286"/>
         <CursorPos X="101" Y="3338"/>
         <UsageCount Value="100"/>
@@ -149,133 +148,138 @@
       </Unit19>
       <Unit20>
         <Filename Value="..\astap_sourceforge_upload\code\unit_stack_routines.pas"/>
-        <EditorIndex Value="4"/>
+        <EditorIndex Value="5"/>
         <CursorPos X="8" Y="11"/>
         <UsageCount Value="10"/>
         <Loaded Value="True"/>
       </Unit20>
+      <Unit21>
+        <Filename Value="unit_tiff.pas"/>
+        <IsVisibleTab Value="True"/>
+        <EditorIndex Value="3"/>
+        <TopLine Value="1674"/>
+        <CursorPos X="27" Y="1708"/>
+        <UsageCount Value="10"/>
+        <Loaded Value="True"/>
+      </Unit21>
     </Units>
-    <JumpHistory Count="30" HistoryIndex="29">
+    <JumpHistory Count="29" HistoryIndex="28">
       <Position1>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="200" Column="54" TopLine="165"/>
+        <Caret Line="1089" Column="12" TopLine="1055"/>
       </Position1>
       <Position2>
-        <Filename Value="astap_command_line.lpr"/>
-        <Caret Line="227" Column="48" TopLine="200"/>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="1385" Column="29" TopLine="1378"/>
       </Position2>
       <Position3>
-        <Filename Value="unit_command_line_solving.pas"/>
-        <Caret Line="3277" Column="11" TopLine="3241"/>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="2361" Column="25" TopLine="2327"/>
       </Position3>
       <Position4>
-        <Filename Value="astap_command_line.lpr"/>
-        <Caret Line="236" Column="4" TopLine="206"/>
+        <Filename Value="unit_command_line_general.pas"/>
+        <Caret Line="2635" Column="25" TopLine="2600"/>
       </Position4>
       <Position5>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="89" TopLine="67"/>
+        <Caret Line="2771" Column="25" TopLine="2737"/>
       </Position5>
       <Position6>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="831" Column="23" TopLine="804"/>
+        <Caret Line="1054" Column="22" TopLine="1031"/>
       </Position6>
       <Position7>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="1089" Column="12" TopLine="1055"/>
+        <Caret Line="1089" TopLine="1043"/>
       </Position7>
       <Position8>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="1385" Column="29" TopLine="1378"/>
+        <Caret Line="2360" Column="25" TopLine="2326"/>
       </Position8>
       <Position9>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="2361" Column="25" TopLine="2327"/>
+        <Caret Line="2634" Column="25" TopLine="2599"/>
       </Position9>
       <Position10>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="2635" Column="25" TopLine="2600"/>
+        <Caret Line="2770" Column="25" TopLine="2736"/>
       </Position10>
       <Position11>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="2771" Column="25" TopLine="2737"/>
+        <Caret Line="789" Column="96" TopLine="754"/>
       </Position11>
       <Position12>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="1054" Column="22" TopLine="1031"/>
+        <Caret Line="1037" Column="25" TopLine="1003"/>
       </Position12>
       <Position13>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="1089" TopLine="1043"/>
+        <Caret Line="2359" Column="25" TopLine="2327"/>
       </Position13>
       <Position14>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="2360" Column="25" TopLine="2326"/>
+        <Caret Line="88" Column="12" TopLine="67"/>
       </Position14>
       <Position15>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="2634" Column="25" TopLine="2599"/>
+        <Caret Line="509" Column="89" TopLine="474"/>
       </Position15>
       <Position16>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="2770" Column="25" TopLine="2736"/>
+        <Caret Line="511" Column="38" TopLine="476"/>
       </Position16>
       <Position17>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="789" Column="96" TopLine="754"/>
+        <Caret Line="512" Column="38" TopLine="477"/>
       </Position17>
       <Position18>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="1037" Column="25" TopLine="1003"/>
+        <Caret Line="548" Column="82" TopLine="514"/>
       </Position18>
       <Position19>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="2359" Column="25" TopLine="2327"/>
+        <Caret Line="557" Column="41" TopLine="523"/>
       </Position19>
       <Position20>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="88" Column="12" TopLine="67"/>
+        <Caret Line="559" Column="43" TopLine="525"/>
       </Position20>
       <Position21>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="509" Column="89" TopLine="474"/>
+        <Caret Line="592" Column="84" TopLine="558"/>
       </Position21>
       <Position22>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="511" Column="38" TopLine="476"/>
+        <Caret Line="789" Column="18" TopLine="754"/>
       </Position22>
       <Position23>
         <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="512" Column="38" TopLine="477"/>
+        <Caret Line="1412" Column="22" TopLine="1378"/>
       </Position23>
       <Position24>
-        <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="548" Column="82" TopLine="514"/>
-      </Position24>
-      <Position25>
-        <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="557" Column="41" TopLine="523"/>
-      </Position25>
-      <Position26>
-        <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="559" Column="43" TopLine="525"/>
-      </Position26>
-      <Position27>
-        <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="592" Column="84" TopLine="558"/>
-      </Position27>
-      <Position28>
-        <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="789" Column="18" TopLine="754"/>
-      </Position28>
-      <Position29>
-        <Filename Value="unit_command_line_general.pas"/>
-        <Caret Line="1412" Column="22" TopLine="1378"/>
-      </Position29>
-      <Position30>
         <Filename Value="unit_command_line_solving.pas"/>
         <Caret Line="3257" Column="35" TopLine="3243"/>
-      </Position30>
+      </Position24>
+      <Position25>
+        <Filename Value="unit_tiff.pas"/>
+        <Caret Line="76" Column="34" TopLine="64"/>
+      </Position25>
+      <Position26>
+        <Filename Value="unit_tiff.pas"/>
+        <Caret Line="1382" Column="27" TopLine="1348"/>
+      </Position26>
+      <Position27>
+        <Filename Value="unit_tiff.pas"/>
+        <Caret Line="1220" Column="37" TopLine="1203"/>
+      </Position27>
+      <Position28>
+        <Filename Value="unit_tiff.pas"/>
+        <Caret Line="1223" Column="61" TopLine="1203"/>
+      </Position28>
+      <Position29>
+        <Filename Value="unit_tiff.pas"/>
+        <Caret Line="1384" Column="15" TopLine="1350"/>
+      </Position29>
     </JumpHistory>
     <RunParams>
       <FormatVersion Value="2"/>

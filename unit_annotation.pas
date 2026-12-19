@@ -1874,13 +1874,15 @@ begin
             else
             if standardised_filter_name='R'   then  abbreviation_display:=abbreviation+'_R='+vsp[count].Rmag {includes TR}
             else
+            if standardised_filter_name='U' then abbreviation_display:=abbreviation+' U='+vsp[count].Umag
+            else
+            if standardised_filter_name='I'   then  abbreviation_display:=abbreviation+'_I='+vsp[count].Imag
+            else
             if standardised_filter_name='SG'  then  abbreviation_display:=abbreviation+'_SG='+vsp[count].SGmag
             else
             if standardised_filter_name='SR'  then  abbreviation_display:=abbreviation+'_SR='+vsp[count].SRmag
             else
-            if standardised_filter_name='SI'  then  abbreviation_display:=abbreviation+'_SI='+vsp[count].SImag
-            else
-            if standardised_filter_name='I'   then  abbreviation_display:=abbreviation+'_I='+vsp[count].Imag;
+            if standardised_filter_name='SI'  then  abbreviation_display:=abbreviation+'_SI='+vsp[count].SImag;
 
             fshape_match:=false;
             with mainform1 do
@@ -1909,6 +1911,7 @@ begin
               if all_filters.V=true  then abbreviation:=abbreviation+' V='+vsp[count].Vmag+'('+vsp[count].Verr+')';//collect all used magnitudes references
               if all_filters.B=true  then abbreviation:=abbreviation+'_B='+vsp[count].Bmag+'('+vsp[count].Berr+')' ;
               if all_filters.R=true  then abbreviation:=abbreviation+'_R='+vsp[count].Rmag+'('+vsp[count].Rerr+')' ;
+              if all_filters.U=true  then abbreviation:=abbreviation+'_U='+vsp[count].Umag+'('+vsp[count].Uerr+')' ;
               if all_filters.I=true  then abbreviation:=abbreviation+'_I='+vsp[count].Imag+'('+vsp[count].Ierr+')';
               if all_filters.SG=true then abbreviation:=abbreviation+'_SG='+vsp[count].SGmag+'('+vsp[count].SGerr+')';
               if all_filters.SR=true then abbreviation:=abbreviation+'_SR='+vsp[count].SRmag+'('+vsp[count].SRerr+')';

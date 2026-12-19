@@ -1038,6 +1038,7 @@ type
   end;
 
   Tfilters=record
+              U : boolean;
               V : boolean;
               B : boolean;
               R : boolean;
@@ -1316,6 +1317,7 @@ const
   filter_V  = 1;   // TG or V
   filter_B  = 2;  //Blue
   filter_R = 24; //Red, Rc
+  filter_U = 30; //Ultra violet
   filter_I = 28; //I
   filter_SI = 21; //SI
   filter_SR = 22; //SR
@@ -3620,6 +3622,7 @@ procedure Tstackmenu1.transformation1Click(Sender: TObject);
 var
   i, countxy,formalism,starX,starY,size, countBV                : integer;
   magnitude,raM,decM,v,b,rc,ic,sg,sr,si,g,bp,rp,sep,fov_rad,mean_bv : double;
+  source_id : int64;
 
   stars,xylist  : Tstar_list;
   slope, intercept, sd : double;
@@ -3703,7 +3706,7 @@ begin
         mainform1.image1.Canvas.Rectangle(starX-size,starY-size, starX+size, starY+size);{indicate hfd with rectangle}
 
         sensor_coordinates_to_celestial(head,1+stars[0,i],1+stars[1,i],formalism,raM,decM);//+1 to get fits coordinated
-        report_one_star_magnitudes(raM,decM, {out} b,v,rc,ic,sg,sr,si,g,bp,rp ); //report the database magnitudes for a specfic position. Not efficient but simple routine
+        report_one_star_magnitudes(raM,decM, {out} b,v,rc,ic,sg,sr,si,g,bp,rp,source_id ); //report the database magnitudes for a specfic position. Not efficient but simple routine
 
         mainform1.image1.Canvas.textout(starX+size,starY+size,'Gaia V='+floattostrf(v, ffFixed, 0,2)+', B='+floattostrf(B, ffFixed, 0,2));{add hfd as text}
         if ((v>0) and (b>0)) then
@@ -4327,6 +4330,8 @@ begin
   begin
     if ((length(inp)=0) or (pos('CV',inp)>0) or (copy(inp,1,1)='L')) then result:='BP'  //Johnson-V, online
     else
+    if pos('U',inp)>0 then result:='U'
+    else
     if pos('V',inp)>0 then result:='V'
     else
     if pos('G',inp)>0 then result:='V' //V, TG, Green
@@ -4589,6 +4594,12 @@ begin
                 //The official abbreviation for Cousins R is R. See https://www.aavso.org/filters
                 lv.Items.item[c].SubitemImages[P_filter]:=filter_R; //Cousins-red. Note Green also contains a R so first test Green
                 all_filters.R:=true;
+              end
+              else
+              if  standarised_filter_name='U'  then
+              begin
+                lv.Items.item[c].SubitemImages[P_filter]:=filter_U; //
+                all_filters.U:=true;
               end
               else
               if standarised_filter_name='SI'  then
