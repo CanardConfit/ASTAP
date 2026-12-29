@@ -87,7 +87,7 @@ uses
   IniFiles;{for saving and loading settings}
 
 const
-  astap_version='2026.12.16';  //  astap_version := {$I %DATE%} + ' ' + {$I %TIME%};
+  astap_version='2026.12.21';  //  astap_version := {$I %DATE%} + ' ' + {$I %TIME%};
 type
   tshapes = record //a shape and it positions
               shape : Tshape;
@@ -13029,7 +13029,8 @@ begin
 
   apert:=strtofloat2(stackmenu1.flux_aperture1.text); {text "max" will generate a zero}
 
-  if ((update) or (head.mzero=0) or (aperture_ratio<>apert){new calibration required} or (database_passband_active<>head.passband_database))  then
+  if ((update) or (head.mzero=0) or (aperture_ratio<>apert){new calibration required} or (database_passband_active<>head.passband_database)
+      or ((pos('On',stackmenu1.reference_database1.text)>0) and (online_database_outdated)) {ESA archive 2026-12, an other online source is selected})  then
   begin
     memo2_message('Photometric calibration of the measured stellar flux.');
     annulus_radius:=14;{calibrate for extended objects}
@@ -13370,11 +13371,11 @@ begin
     end
     else
     begin
-      if head.magn_limit>gaia_magn_limit then //go deeper
+      if ((head.magn_limit>gaia_magn_limit) or (online_database_outdated)) then //go deeper. ESA archive 2026-12, or an other source selected
         if read_stars_online(head.ra0,head.dec0,(pi/180)*min(180,max(head.height,head.width)*abs(head.cdelt2)), head.magn_limit+1.0 {max_magnitude, one magnitude extra})= false then
          begin
-           memo2_message('Error. failure accessing Vizier for Gaia star database!');
-            Clipboard.AsText:='Error. failure accessing Vizier for Gaia star database!';
+           memo2_message('Error. failure accessing the online Gaia star database!');
+            Clipboard.AsText:='Error. failure accessing the online Gaia star database!';
            Screen.Cursor:=crDefault;
            exit;
          end;
@@ -14989,7 +14990,7 @@ begin
         #10+
         '-check apply[y/n] {Apply check pattern filter prior to solving. Use for raw OSC images only when binning is 1x1}' +#10+
         '-d  path {Specify a path to the star database}'+#10+
-        '-D  abbreviation[d80,d50,...] {Specify a star database}'+#10+
+        '-D  abbreviation[d80,d50,p50,...] {Specify a star database}'+#10+
         '-o  file {Name the output files with this base path & file name}'+#10+
         '-sip add[y/n] {Add SIP (Simple Image Polynomial) coefficients}'+#10+
         '-speed mode[auto/slow] {Slow is forcing more area overlap while searching to improve detection}'+#10+
@@ -16754,7 +16755,7 @@ begin
           Bp:=strtofloat1(copy(regel,p3+1,p4-p3-1));
           Rp:=strtofloat1(copy(regel,p4+1,99));
 
-          themagn:=transform_gaia(filter,g,bp,rp);//transformation of Gaia magnitudes
+          themagn:=transform_gaia(filter,g,bp,rp,3 {Gaia DR3});//transformation of Gaia magnitudes. DR4 transformation 2026-12, release added
 
           if themagn<>0 then //valid value
           begin
@@ -16783,8 +16784,32 @@ end;
 
 
 
+procedure plot_gaia_stars(stars: Tstar_list; filter: string; release: integer); //ESA archive 2026-12. Plot Gaia stars from the ESA archive, as plot_vizier
+var
+  i       : integer;
+  themagn : double;
+begin
+  deepstring.clear;
+  deepstring.add('');//add two lines as blank comments
+  deepstring.add('');
+
+  for i:=0 to high(stars[0]) do
+  begin
+    themagn:=transform_gaia(filter,stars[2,i]{G},stars[3,i]{BP},stars[4,i]{RP},release);//transformation of Gaia magnitudes
+    if themagn<>0 then //valid value
+      deepstring.add(inttostr(round(stars[0,i]*864000/(2*pi)))+','+inttostr(round(stars[1,i]*324000/(pi/2)))+','+inttostr(round(10*themagn)));//RA[0..864000], DEC[-324000..324000], magnitude
+  end;
+
+  database_nr:=7;{1 is deepsky, 2 is hyperleda, 3 is variable magn 8 loaded, 4 is variable magn 11 loaded, 5 is variable magn 13 loaded, , 6 is variable magn 15 loaded, 7=simbad}
+  plot_deepsky(false,8);
+end;
+
+
 procedure Tmainform1.gaia_star_position1Click(Sender: TObject);
 var
+   esa_stars : Tstar_list; {ESA archive 2026-12}
+   nr_unsuited : integer;
+   filen     : string;
    url,ra8,dec8,sgn,window_size,dec_degrees  : string;
    ang_h,ang_w,ra1,ra2,dec1,dec2 : double;
    radius,x1,y1,formalism                : integer;
@@ -16797,7 +16822,8 @@ begin
       window_size:='&-c.bs=5&-out.max=100&Gmag=<23'; {circle search 5 arcsec}
       stopX:=stopX+8;{create some size for two line annotation}
       startX:=startX-8;
-      ang_w:=10 {radius 5 arc seconds for Simbad}
+      ang_w:=10; {radius 5 arc seconds for Simbad}
+      ang_h:=10; {ESA archive 2026-12, was not defined}
     end
     else
     begin
@@ -16850,6 +16876,18 @@ begin
 
     x1:=(stopX+startX) div 2;
     y1:=(stopY+startY) div 2;
+    if online_source<>0 then {ESA archive 2026-12}
+    begin
+      esc_pressed:=false;
+      memo2_message('Downloading Gaia DR'+inttostr(online_source)+' stars from the ESA archive.');
+      if read_stars_esa(object_raM,object_decM,0.5*sqrt(sqr(ang_w)+sqr(ang_h))*pi/(180*3600),ang_w*pi/(180*3600),ang_h*pi/(180*3600),strtofloat2(annotation_magn),'phot_g_mean_mag',10000,online_source,{out} esa_stars,nr_unsuited) then
+        plot_gaia_stars(esa_stars,magn_type,online_source)
+      else
+        application.messagebox(pchar('Could not retrieve stars from the ESA Gaia archive. See the log for the reason.'),'',MB_OK);
+      Screen.Cursor:=crDefault;
+      exit;
+    end;
+
     url:=stackmenu1.vizier_server1.text+'/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=10000&Gmag=%3C'+trim(annotation_magn); //send < as %3C
 //    url:='http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=RA_ICRS,DE_ICRS,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=10000&Gmag=%3C'+trim(annotation_magn); //send < as %3C
     plot_vizier(get_http(url),magn_type);
@@ -16887,6 +16925,17 @@ begin
   if sender=mainform1.gaia_star_position1 then //Browser Gaia stars
   begin
     plot_the_annotation(stopX+1,stopY+1,startX+1,startY+1,0,'');{rectangle, +1 to fits coordinates}
+
+    if online_source<>0 then {ESA archive 2026-12. The archive has no page to show, so make a local HTML file and show it in the browser}
+    begin
+      filen:=GetTempDir(false)+'astap_gaia_stars.html';
+      if esa_table_to_html(object_raM,object_decM,0.5*sqrt(sqr(ang_w)+sqr(ang_h))*pi/(180*3600),online_source,filen) then
+        OpenDocument(filen)
+      else
+        application.messagebox(pchar('Could not retrieve stars from the ESA Gaia archive. See the log for the reason.'),'',MB_OK);
+      Screen.Cursor:=crDefault;
+      exit;
+    end;
 
     url:=stackmenu1.vizier_server1.text+'/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=Source,RA_ICRS,DE_ICRS,Plx,pmRA,pmDE,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=300&Gmag=%3C23'; //send < as %3C
     //url:='http://vizier.u-strasbg.fr/viz-bin/asu-txt?-source=I/355/Gaiadr3&-out=Source,RA_ICRS,DE_ICRS,Plx,pmRA,pmDE,Gmag,BPmag,RPmag&-c='+ra8+sgn+dec8+window_size+'&-out.max=300&Gmag=%3C23'; //send < as %3C

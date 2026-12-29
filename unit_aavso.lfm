@@ -1,8 +1,8 @@
 object form_aavso1: Tform_aavso1
-  Left = 174
+  Left = 294
   Height = 819
   Hint = 'Enter your geographic location manually for airmass calculation.'
-  Top = 40
+  Top = 119
   Width = 1331
   ActiveControl = PairSplitter1
   Caption = 'AAVSO report'

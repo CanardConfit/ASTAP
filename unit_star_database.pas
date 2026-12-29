@@ -31,6 +31,7 @@ threadvar
   cos_telescope_dec : double;{store here the cos(telescope_dec) value before and read series}
   database_header         : array[0..(11*10)-1] of ansichar;{info star database, length 110 char equals 10x11 bytes}
   database_version        : integer;{byte 108 of the header of the last opened tile. 2 for a V50 with B-V information}
+  database_record_size    : integer;{P database 2026-12. Record size of the last opened tile. 5: D databases, 6: V databases, 8: P databases with BP, G and RP}
   database_read_error     : boolean;{set when a tile of an installed database could not be read (disk error or out of memory). Distinguishes that from the end of a tile. Reset by the caller}
 var
   tile_cache_threads      : integer=1;{number of threads reading the database at the same time. Scales the memory budget of the tile cache, see tile_budget}
@@ -38,7 +39,8 @@ var
 // telescope_ra, telescope_dec [radians], contains to center position of the field of interest
 // field_diameter [radians], FOV diameter of field of interest. This is ignored in searchmode=T}
 // ra, dec [radians],   reported star position
-// mag2 [magnitude*10]  reported star magnitude
+// mag2 [magnitude*10]  reported star magnitude. For the P databases refined with bp_frac, so with a fraction, e.g. 123.4 for BP=12.34
+// magG, magRP [magnitude]  Gaia G and RP, only for the P databases (record size 8). Note not multiplied by 10. Zero if not available or if the star is not suited for photometry. {P database 2026-12}
 // result [true/false]  if reported true more stars available. If false no more stars available
 // extra outputs:
 //          naam2,  string containing the star Tycho/UCAC4 designation for record size above 7
@@ -48,11 +50,11 @@ var
 
 function select_star_database(database:string;fov:double): boolean; {select a star database, report false if none is found}
 procedure find_areas(ra1,dec1,fov :double; out area1,area2,area3,area4 :integer; out frac1,frac2,frac3,frac4:double);{find up to four star database areas for the square image.  Maximum size is a little lesse the one database field 9.5x9.5 degrees for .290 files and 5.14 x 5.14 degrees for .1476 files}
-function readdatabase1476(telescope_ra,telescope_dec, field_diameter:double; out ra2,dec2: double; var mag2: double; out B_V50 : double): boolean;{read 290 or 1476 files}
+function readdatabase1476(telescope_ra,telescope_dec, field_diameter:double; out ra2,dec2: double; var mag2: double; out magG,magRP : double): boolean;{read 290 or 1476 files. P database 2026-12, magG, magRP replace B_V50}
 procedure close_star_database;{Detach the reader of this thread from its tile and close its file. The tile stays in the cache}
 function open_database(telescope_dec: double; area290: integer): boolean; {open database file}
 function star_database_reader: pointer;{the reader of the calling thread, for readdatabase1476_reader}
-function readdatabase1476_reader(reader: pointer; telescope_ra,telescope_dec, field_diameter:double; out ra2,dec2: double; var mag2: double; out B_V50 : double): boolean;{as readdatabase1476 but for the reader of star_database_reader. Saves the thread variable lookup at every call}
+function readdatabase1476_reader(reader: pointer; telescope_ra,telescope_dec, field_diameter:double; out ra2,dec2: double; var mag2: double; out magG,magRP : double): boolean;{as readdatabase1476 but for the reader of star_database_reader. Saves the thread variable lookup at every call}
 procedure clear_star_database_cache;{free the cached tiles. Tiles that other threads are reading stay}
 procedure pin_star_database(const name, path: string; dbtype: integer);{the calling thread keeps reading this database, also if the main thread selects an other one meanwhile. For the worker threads of the spiral search}
 procedure unpin_star_database;{undo pin_star_database. Call before the thread ends}
@@ -173,6 +175,26 @@ type
               dec7: byte;
               dec8: byte;
   end;
+  hnskyrec1476_8 = packed record  {P database 2026-12. Photometry database, Gaia BP, G and RP. The first five bytes are the same as hnskyrec1476_5. The dec9 and magnitude are in the preceding header record}
+             ra7 : byte;
+             ra8 : byte;
+             ra9 : byte;
+             dec7: byte;
+             dec8: byte;
+             bp_frac: shortint;{BP - header magnitude in 0.01 magnitude, range -5..+5. Values below -100 are codes, see PHOT_xxx. The star is then not suited for photometry}
+             g_bp   : shortint;{G - BP in 0.02 magnitude. If bp_frac is a code then G - header magnitude. -128 is not available}
+             g_rp   : shortint;{G - RP in 0.02 magnitude. -128 is not available}
+   end;
+
+const {P database 2026-12. Codes in the P databases}
+  PHOT_NO_BP        = -128; {bp_frac. Gaia has no BP. Header magnitude estimated from G-RP or G+0.5}
+  PHOT_BP_REJECTED  = -127; {bp_frac. BP not usable, flagged by Gaia or a blend}
+  PHOT_MERGED       = -126; {bp_frac. Close double merged into one entry, magnitudes are combined values}
+  PHOT_VARIABLE     = -125; {bp_frac. Gaia phot_variable_flag is VARIABLE}
+  PHOT_SUPPLEMENT   = -124; {bp_frac. Bright star from the Tycho-2 supplement, no Gaia G or RP}
+  PHOT_UNRELIABLE_G = -123; {bp_frac. Gaia unreliable_g_photometry}
+  PHOT_CODE_LIMIT   = -100; {bp_frac values below this one are codes}
+  PHOT_NA           = -128; {g_bp and g_rp. Not available}
 
 // The .290 format divides the sky in 290 area's and 290 corresponding files with the extension .290.  The 290 areas of similar area size except for the poles which are half of that size.  Each star is stored in a record of 5 bytes. The files start 110 byte header with textual description and the record size binary stored in byte 110.
 // The .1476 format divides the sky in 1476 area's and 1476 corresponding files with the extension .1476.  The 1476 areas of similar area size except for the poles which are half of that size.  Each star is stored in a record of 5 bytes. The files start 110 byte header with textual description and the record size binary stored in byte 110.
@@ -2797,7 +2819,7 @@ begin
       if fileexists( database_path+database+'_0101.001') then begin name_database:=database; {try preference}database_type:=001;tile_set_stamp; exit; end
     end
     else
-    if typ in ['d','v','i','h'] then //d80,v50, h18
+    if typ in ['d','p','v','i','h'] then //d80,p50,v50, h18. {P database 2026-12, added p}
     begin
       if fileexists( database_path+database+'_0101.1476') then begin name_database:=database; {try preference}  tile_set_stamp; exit; end;
     end; // no else since there is a v50 and v17!!
@@ -2822,13 +2844,21 @@ begin
   else
   if fileexists( database_path+'d80_0101.1476') then begin name_database:='d80'; end //for tiny field of view
   else
+  if fileexists( database_path+'p80_0101.1476') then begin name_database:='p80'; end {P database 2026-12}
+  else
   if fileexists( database_path+'d50_0101.1476') then begin name_database:='d50'; end
   else
-  if fileexists( database_path+'v50_0101.1476') then begin name_database:='v50'; end //photometry database
+  if fileexists( database_path+'p50_0101.1476') then begin name_database:='p50'; end //photometry database {P database 2026-12}
+  else
+  if fileexists( database_path+'v50_0101.1476') then begin name_database:='v50'; end //old photometry database
   else
   if fileexists( database_path+'d20_0101.1476') then begin name_database:='d20'; end
   else
+  if fileexists( database_path+'p20_0101.1476') then begin name_database:='p20'; end {P database 2026-12}
+  else
   if fileexists( database_path+'d05_0101.1476') then begin name_database:='d05'; end
+  else
+  if fileexists( database_path+'p05_0101.1476') then begin name_database:='p05'; end {P database 2026-12}
   else
   if fileexists( database_path+'g05_0101.290') then begin name_database:='g05'; database_type:=290; end
   else
@@ -2871,7 +2901,7 @@ end;
  tiles in use are never freed, so the budget can be exceeded by the tiles the threads are reading at that moment.}
 
 const
-  tile_blocksize=5*6*4*1024; {bytes per cache block, a multiple of record sizes 5 and 6}
+  tile_blocksize=5*6*4*1024; {bytes per cache block, a multiple of record sizes 5, 6 and 8. 122880 = 8*15360, so also a P database record is never split over two blocks}
 
 type
   Pbyte_block = ^Tbyte_block;
@@ -2903,6 +2933,7 @@ type
     record_size    : integer;
     version        : integer;{database_version of the tile}
     dec9_storage   : shortint;
+    mag_header     : integer;{P database 2026-12. Magnitude*10 of the last header record. Kept apart since mag2 is refined for each star of a P database}
     buf2           : array[1..11] of byte;  {read buffer stars}
     fstream        : TFileStream;{this reader's own handle, only used to load blocks}
     fname          : string; {file of fstream}
@@ -3247,6 +3278,7 @@ begin
     r^.record_size:=r^.tile^.record_size;
     r^.version:=r^.tile^.version;
     database_version:=r^.version;
+    database_record_size:=r^.record_size;{P database 2026-12}
     r^.old_area:=area290;
   end;
   {else  use old data in cache}
@@ -3264,13 +3296,13 @@ begin
 end;
 
 
-// This readdatabase is a stripped version for record sizes 5 and 6 only. See HNSKY source files for reading other record size files.
+// This readdatabase is a stripped version for record sizes 5, 6 and 8 only. See HNSKY source files for reading other record size files.
 //
 // telescope_ra, telescope_dec [radians], contains to center position of the field of interest
 // field_diameter [radians], FOV diameter of field of interest. This is ignored in searchmode=T}
 // ra, dec [radians],   reported star position
 // mag2 [magnitude*10]  reported star magnitude
-// Bp-Rp, Gaia color information, not used in ASTAP for solving}
+// magG, magRP [magnitude]  Gaia G and RP for record size 8, else zero. Not used in ASTAP for solving {P database 2026-12}
 // result [true/false]  if reported true then more stars are available. If false no more stars available.
 // extra outputs:
 //    database_header  : array[0..(11*10)] of ansichar;{text info star database used}
@@ -3279,7 +3311,7 @@ end;
 //   cos_telescope_dec, double variable should contains the cos(telescope_dec) to detect if star read is within the FOV diameter}
 //
 {$INLINE ON}
-function read_star(r: Pdbreader; telescope_ra,telescope_dec, field_diameter:double; out ra2,dec2: double; var mag2: double; out B_V50 : double): boolean; inline;{star 290 file database search}
+function read_star(r: Pdbreader; telescope_ra,telescope_dec, field_diameter:double; out ra2,dec2: double; var mag2: double; out magG,magRP : double): boolean; inline;{star 290 file database search. P database 2026-12, magG, magRP replace B_V50}
             {mag2 is var, not out: it is only written at a magnitude record and keeps its value for the stars after it, also over
              calls. As out parameter the value was undefined after a call that met no magnitude record (2026 fix, with -gt the
              reported magnitude was 1.19e102)}
@@ -3288,16 +3320,18 @@ function read_star(r: Pdbreader; telescope_ra,telescope_dec, field_diameter:doub
             {searchmode=T text search}
   var
     ra_raw                         : integer;
-    delta_ra, cos_dec, half_field  : double;
+    delta_ra, cos_dec, half_field, mag_base : double; {P database 2026-12, added mag_base}
     header_record                  : boolean;
     t                              : Ptile;
-    p6                             : ^hnskyrec1476_6;       { pointer to hnsky record }
     p5                             : ^hnskyrec1476_5;       { pointer to hnsky record }
+    p8                             : ^hnskyrec1476_8;       { pointer to hnsky record. P database 2026-12}
     p2, ptr                        : Pbyte_block;
     pos, last_pos, rs, bstart, bend, b, o, i : integer;
     dec9                           : shortint;
 begin
    {$I-}
+  magG:=0; {P database 2026-12. Zero is not available. Stays so for record sizes 5 and 6}
+  magRP:=0;
   read_star:=true;
   t:=r^.tile;
   if t=nil then
@@ -3343,7 +3377,7 @@ begin
     if o+rs<=tile_blocksize then
       p5:=@ptr^[o]{read the record directly in the cache block}
     else
-    begin {the record continues in the next block. Only possible for record sizes other than 5 and 6}
+    begin {the record continues in the next block. Only possible for record sizes other than 5, 6 and 8}
       p2:=tile_block(r,t,r^.cur_block+1);
       if p2=nil then
       begin
@@ -3359,54 +3393,31 @@ begin
       end;
       p5:=@r^.buf2[1];
     end;
-    p6:=pointer(p5);
     pos:=pos + rs;{update cache position}
 
     header_record:=false;
 
     case rs of
-    5: begin {record size 5}
+    5,6,8: begin {record size 5, 6 and 8. The first five bytes are the same. P database 2026-12, the separate code for record size 6 is removed since the B-V of the V50 is no longer used}
          with p5^ do
          begin
            ra_raw:=(ra7 + ra8 shl 8 +ra9 shl 16);{always required, fasted method}
            if ra_raw=$FFFFFF  then  {special magnitude record is found}
            begin
-             mag2:=dec8-16;{new magn shifted 16 to make sirius and other positive}
+             r^.mag_header:=dec8-16;{new magn shifted 16 to make sirius and other positive. P database 2026-12, store it also in the reader}
+             mag2:=r^.mag_header;
              {magnitude is stored in mag2 till new magnitude record is found}
              dec9:=dec7-128;{recover dec9 shortint and put it in storage}
-            header_record:=true;
+             header_record:=true;
            end
            else
            begin {normal record without magnitude}
              ra2:= ra_raw*(pi*2  /((256*256*256)-1));
              dec2:=((dec9 shl 16)+(dec8 shl 8)+dec7)*(pi*0.5/((128*256*256)-1));// dec2:=(dec7+(dec8 shl 8)+(dec9 shl 16))*(pi*0.5/((128*256*256)-1)); {FPC compiler makes mistake, but dec7 behind}
-             B_V50:=-999;{no colour information in 5 byte records. 2026 fix: was not assigned, so the caller got an undefined value}
              {The RA is stored as a 3 bytes word. The DEC position is stored as a two's complement (=standard), three bytes integer. The resolution of this three byte storage will be for RA: 360*60*60/((256*256*256)-1) = 0.077 arc seconds. For the DEC value it will be: 90*60*60/((128*256*256)-1) = 0.039 arc seconds.}
            end;
          end;
-       end;{record size 5}
-    6: begin {record size 6}
-          with p6^ do
-          begin
-            ra_raw:=(ra7 + ra8 shl 8 +ra9 shl 16);{always required, fasted method}
-            if ra_raw=$FFFFFF  then  {special magnitude record is found}
-            begin
-              mag2:=dec8-16;{new magn shifted 16 to make sirius and other positive}
-              {magnitude is stored in mag2 till new magnitude record is found}
-              dec9:=dec7-128;{recover dec9 shortint and put it in storage}
-             header_record:=true;
-            end
-            else
-            begin {normal record without magnitude}
-              ra2:= ra_raw*(pi*2  /((256*256*256)-1));
-              dec2:=((dec9 shl 16)+(dec8 shl 8)+dec7)*(pi*0.5/((128*256*256)-1));// dec2:=(dec7+(dec8 shl 8)+(dec9 shl 16))*(pi*0.5/((128*256*256)-1)); {FPC compiler makes mistake, put dec7 behind}
-              if r^.version=2 then
-                B_V50:=B_Vshort {gaia (B-V)*50}    {color information}
-              else
-                B_V50:=-999;//old type, mark as not available, ignore values
-            end;
-          end;
-        end;{record size 6}
+       end;{record size 5, 6 and 8}
     end;{case}
 
     delta_ra:=abs(ra2-telescope_ra); if delta_ra>pi then delta_ra:=pi*2-delta_ra;
@@ -3419,12 +3430,31 @@ begin
   r^.blk_end:=bend;
   r^.cur_ptr:=ptr;
   r^.dec9_storage:=dec9;
+
+  {P database 2026-12. Decode BP, G and RP. This is done after the loop, so only for the reported star and not for the stars outside the field}
+  if ((rs=8) and (result)) then
+  begin
+    p8:=pointer(p5);{record of the reported star}
+    if p8^.bp_frac<PHOT_CODE_LIMIT then {a code, the star is not suited for photometry. Leave magG and magRP zero}
+      mag2:=r^.mag_header {required, mag2 could contain the refined magnitude of the previous star}
+    else
+    begin
+      mag2:=r^.mag_header + p8^.bp_frac*0.1;{BP*10, bp_frac is in 0.01 magnitude}
+      if p8^.g_bp<>PHOT_NA then
+      begin
+        mag_base:=mag2/10 + p8^.g_bp*0.02; {G}
+        magG:=mag_base;
+        if p8^.g_rp<>PHOT_NA then
+          magRP:=mag_base - p8^.g_rp*0.02;
+      end;
+    end;
+  end;{P database}
 end;
 
 
-function readdatabase1476(telescope_ra,telescope_dec, field_diameter:double; out ra2,dec2: double; var mag2: double; out B_V50 : double): boolean;{star 290 file database search, reader of the calling thread}
+function readdatabase1476(telescope_ra,telescope_dec, field_diameter:double; out ra2,dec2: double; var mag2: double; out magG,magRP : double): boolean;{star 290 file database search, reader of the calling thread. P database 2026-12, magG, magRP replace B_V50}
 begin
-  result:=read_star(@dbr,telescope_ra,telescope_dec,field_diameter,ra2,dec2,mag2,B_V50);
+  result:=read_star(@dbr,telescope_ra,telescope_dec,field_diameter,ra2,dec2,mag2,magG,magRP);{P database 2026-12}
 end;
 
 
@@ -3434,9 +3464,9 @@ begin
 end;
 
 
-function readdatabase1476_reader(reader: pointer; telescope_ra,telescope_dec, field_diameter:double; out ra2,dec2: double; var mag2: double; out B_V50 : double): boolean;{as readdatabase1476 for the reader of star_database_reader}
+function readdatabase1476_reader(reader: pointer; telescope_ra,telescope_dec, field_diameter:double; out ra2,dec2: double; var mag2: double; out magG,magRP : double): boolean;{as readdatabase1476 for the reader of star_database_reader}
 begin
-  result:=read_star(Pdbreader(reader),telescope_ra,telescope_dec,field_diameter,ra2,dec2,mag2,B_V50);
+  result:=read_star(Pdbreader(reader),telescope_ra,telescope_dec,field_diameter,ra2,dec2,mag2,magG,magRP);{P database 2026-12}
 end;
 
 

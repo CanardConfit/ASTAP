@@ -252,7 +252,7 @@ end;
 function read_stars(telescope_ra, telescope_dec, search_field: double; database_type, nrstars_required: integer; out starlist: Tstar_list): boolean;{read star from star database}
 {Called by the threads of the spiral search. Uses only the star database reader of the calling thread and the threadvar mag2}
 var
-  B_V, ra2, dec2, frac1, frac2, frac3, frac4, sep: double;
+  magG, magRP, ra2, dec2, frac1, frac2, frac3, frac4, sep: double; {P database 2026-12, magG, magRP replace B_V. Not used for solving}
   nrstars, area1, area2, area3, area4, nrstars_required2, Count: integer;
   reader : pointer;{the star database reader of this thread}
   m2     : double; {magnitude, local copy of the threadvar mag2}
@@ -279,7 +279,7 @@ begin
       if open_database(telescope_dec, area1) = False then
         exit;{open database file or reset buffer}
       nrstars_required2 := min(nrstars_required, trunc(nrstars_required * frac1));
-      while ((nrstars < nrstars_required2) and (readdatabase1476_reader(reader, telescope_ra, telescope_dec, search_field, {var} ra2, dec2, m2, B_V))) do {star 290 file database read. Read up to nrstars_required}
+      while ((nrstars < nrstars_required2) and (readdatabase1476_reader(reader, telescope_ra, telescope_dec, search_field, {var} ra2, dec2, m2, magG, magRP))) do {star 290 file database read. Read up to nrstars_required}
       begin {add star}
         equatorial_standard(telescope_ra, telescope_dec, ra2, dec2, 1, starlist[0, nrstars]{x}, starlist[1, nrstars]{y});{store star CCD x,y position}
         Inc(nrstars);
@@ -292,7 +292,7 @@ begin
         exit; {open database file or reset buffer}
       nrstars_required2 := min(nrstars_required, trunc(nrstars_required * (frac1 + frac2)));
       {prevent round up errors resulting in error starlist}
-      while ((nrstars < nrstars_required2) and (readdatabase1476_reader(reader, telescope_ra, telescope_dec, search_field, {var} ra2, dec2, m2, B_V))) do {star 290 file database read. Read up to nrstars_required}
+      while ((nrstars < nrstars_required2) and (readdatabase1476_reader(reader, telescope_ra, telescope_dec, search_field, {var} ra2, dec2, m2, magG, magRP))) do {star 290 file database read. Read up to nrstars_required}
       begin {add star}
         equatorial_standard(telescope_ra, telescope_dec, ra2, dec2, 1, starlist[0, nrstars]{x}, starlist[1, nrstars]{y});{store star CCD x,y position}
         Inc(nrstars);
@@ -304,7 +304,7 @@ begin
       if open_database(telescope_dec, area3) = False then
         exit; {open database file or reset buffer}
       nrstars_required2 := min(nrstars_required, trunc(nrstars_required * (frac1 + frac2 + frac3)));
-      while ((nrstars < nrstars_required2) and (readdatabase1476_reader(reader, telescope_ra, telescope_dec, search_field, {var} ra2, dec2, m2, B_V))) do {star 290 file database read. Read up to nrstars_required}
+      while ((nrstars < nrstars_required2) and (readdatabase1476_reader(reader, telescope_ra, telescope_dec, search_field, {var} ra2, dec2, m2, magG, magRP))) do {star 290 file database read. Read up to nrstars_required}
       begin {add star}
         equatorial_standard(telescope_ra, telescope_dec, ra2, dec2, 1, starlist[0, nrstars]{x}, starlist[1, nrstars]{y});{store star CCD x,y position}
         Inc(nrstars);
@@ -316,7 +316,7 @@ begin
       if open_database(telescope_dec, area4) = False then
         exit; {open database file}
       nrstars_required2 := min(nrstars_required, trunc(nrstars_required *(frac1 + frac2 + frac3 + frac4)));
-      while ((nrstars < nrstars_required2) and (readdatabase1476_reader(reader, telescope_ra, telescope_dec, search_field, {var} ra2, dec2, m2, B_V))) do{star 290 file database read. Read up to nrstars_required}
+      while ((nrstars < nrstars_required2) and (readdatabase1476_reader(reader, telescope_ra, telescope_dec, search_field, {var} ra2, dec2, m2, magG, magRP))) do{star 290 file database read. Read up to nrstars_required}
       begin {add star}
         equatorial_standard(telescope_ra, telescope_dec, ra2, dec2, 1, starlist[0, nrstars]{x}, starlist[1, nrstars]{y});{store star CCD x,y position}
         Inc(nrstars);
@@ -1533,6 +1533,12 @@ var
   starlist1, starlist2  : Tstar_list;
   quads_image : Tstar_list;{the quads of the image. Own reference, an action started by Application.ProcessMessages during the search could replace quad_star_distances2}
   srch      : Tsearch;{the spiral search}
+
+  //quads_xy : Tstar_list; {TEST}
+  //k, m     : integer;    {TEST}
+  //raT, decT: double;     {TEST}
+  //logT     : string;     {TEST}
+
 var {with value}
   quads_str: string = ' quads';
 begin
@@ -1935,6 +1941,27 @@ begin
     hd.cd1_2 := -hd.cdelt1 * sin(crota1_rad) * flipped_image;
     hd.cd2_1 := +hd.cdelt2 * sin(crota2_rad) * flipped_image;
     hd.cd2_2 := +hd.cdelt2 * cos(crota2_rad);
+
+
+    {TEST, log ra,dec of the stars of the matching quads}
+    //logT:=ChangeFileExt(filename2,'_quads.txt');
+    //find_quads(true, nrstars_image, starlist2, quads_xy); {display=true gives the x,y of the four stars}
+    //log_to_file(logT,'quad,star,x,y,ra[deg],dec[deg]');
+    //for k:=0 to length(A_XYpositions[0])-1 do {matching quads}
+    // for i:=0 to length(quads_xy[0])-1 do {find the image quad with the same centre}
+    //    if ((abs((quads_xy[0,i]+quads_xy[2,i]+quads_xy[4,i]+quads_xy[6,i])*0.25 - A_XYpositions[0,k])<0.0001) and
+    //        (abs((quads_xy[1,i]+quads_xy[3,i]+quads_xy[5,i]+quads_xy[7,i])*0.25 - A_XYpositions[1,k])<0.0001)) then
+    //    begin
+    //      for m:=0 to 3 do {four stars}
+    //      begin
+    //        sensor_coordinates_to_celestial(hd, 1+quads_xy[m*2,i], 1+quads_xy[m*2+1,i], 0 {wcs only}, raT, decT); {+1 for FITS coordinates}
+    //        log_to_file(logT, inttostr(k+1)+','+inttostr(m+1)+','+floattostr6(1+quads_xy[m*2,i])+','+floattostr6(1+quads_xy[m*2+1,i])+','+
+    //                          floattostr8(raT*180/pi)+','+floattostr8(decT*180/pi));
+    //      end;
+    //      break;
+    //    end;
+    {END TEST}
+
 
     hd.crota2 := crota2_rad * 180 / pi;//convert to degrees
     hd.crota1 := crota1_rad * 180 / pi;
