@@ -1,6 +1,6 @@
 unit unit_stack;
 
-{Copyright (C) 2017-2026 by Han Kleijn, www.hnsky.org
+{Copyright (C) 2017-2027 by Han Kleijn, www.hnsky.org
  email: han.k.. at...hnsky.org
 
 This Source Code Form is subject to the terms of the Mozilla Public
@@ -3709,7 +3709,7 @@ begin
         report_one_star_magnitudes(raM,decM, {out} b,v,rc,ic,sg,sr,si,g,bp,rp,source_id ); //report the database magnitudes for a specfic position. Not efficient but simple routine
 
         mainform1.image1.Canvas.textout(starX+size,starY+size,'Gaia V='+floattostrf(v, ffFixed, 0,2)+', B='+floattostrf(B, ffFixed, 0,2));{add hfd as text}
-        if ((v>0) and (b>0)) then
+        if ((v>0) and (b>0) and (reported_star_code=0)) then {DR4 selection 2026-12-31. Use only stars which are suited for photometry}
         begin
           xylist[0,countxy]:=b-v; //gaiaB-gaiaV, star colour
           xylist[1,countxy]:=magnitude-v; //V- gaiaV, delta magnitude

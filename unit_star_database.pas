@@ -39,8 +39,8 @@ var
 // telescope_ra, telescope_dec [radians], contains to center position of the field of interest
 // field_diameter [radians], FOV diameter of field of interest. This is ignored in searchmode=T}
 // ra, dec [radians],   reported star position
-// mag2 [magnitude*10]  reported star magnitude. For the P databases refined with bp_frac, so with a fraction, e.g. 123.4 for BP=12.34
-// magG, magRP [magnitude]  Gaia G and RP, only for the P databases (record size 8). Note not multiplied by 10. Zero if not available or if the star is not suited for photometry. {P database 2026-12}
+// mag2 [magnitude]  reported star magnitude, BP for the D and P databases. For the P databases refined with bp_frac, e.g. 12.34 {Magnitude scale 2026-12-31, was magnitude*10}
+// magG, magRP [magnitude]  Gaia G and RP, only for the P databases (record size 8). Zero if not available or if the star is not suited for photometry. {P database 2026-12}
 // result [true/false]  if reported true more stars available. If false no more stars available
 // extra outputs:
 //          naam2,  string containing the star Tycho/UCAC4 designation for record size above 7
@@ -2801,29 +2801,57 @@ end;
 
 procedure tile_set_stamp; forward;
 
+procedure report_unsupported_database(database:string);{Old databases removed 2026-12-31. Report that the selected database is no longer supported}
+var
+  message_str,advice : string;
+begin
+  database:=uppercase(database);
+  advice:='';
+  if ((database='V50') or (database='V05')) then advice:=' Download and install the new P50 or P05 database.';
+  message_str:='Database '+database+' no longer supported!'+advice;
+  memo2_message(message_str);
+  warning_str:='Unsupported star database '+database+'!'+advice+' ';{Will be written to the .ini file for command line usage. Procedure solve_image clears warning_str at the start}
+
+  if ((commandline_execution=false) or (mainform1.visible)) then {no popup window for the command line, that would block the calling program}
+  begin
+    application.messagebox(PChar(message_str), PChar('ASTAP error:'),0);
+    esc_pressed:=true;{stop processing a list of files, else there will be a popup for each file}
+  end;
+end;
+
+
 function select_star_database(database:string;fov:double): boolean; {select a star database, report false if none is found}
 var
   typ : ansichar;
-  warning : boolean;
+  i   : integer;
+const {Old databases removed 2026-12-31}
+  old_databases : array[0..7] of string=('v50_0101.1476','v05_0101.290','x80_0101.1476','h18_0101.1476','g18_0101.290','h17_0101.1476','v17_0101.290','g17_0101.290');
 begin
   result:=true;
-  warning:=false; //warning for old database
   database_type:=1476;{type .1476 database}
-  database:=lowercase(database);
+  database:=trim(lowercase(database));
   if length(database)>0 then typ:=database[1] else typ:='a';
 
   if typ<>'a' then {manual setting}
   begin
+    if ((typ in ['v','h','x']) or (database='g17') or (database='g18')) then {Old databases removed 2026-12-31. V50, V05, V17, H17, H18, X80, G17, G18}
+    begin
+      report_unsupported_database(database);
+      result:=false;
+      exit;
+    end;
+
     if typ='w' then
     begin
       if fileexists( database_path+database+'_0101.001') then begin name_database:=database; {try preference}database_type:=001;tile_set_stamp; exit; end
     end
     else
-    if typ in ['d','p','v','i','h'] then //d80,p50,v50, h18. {P database 2026-12, added p}
+    if typ in ['d','p','i'] then //d80,p50,i50 {Old databases removed 2026-12-31}
     begin
       if fileexists( database_path+database+'_0101.1476') then begin name_database:=database; {try preference}  tile_set_stamp; exit; end;
-    end; // no else since there is a v50 and v17!!
-    if typ in ['v','g'] then//v17, g18
+    end
+    else
+    if typ='g' then//g05 {Old databases removed 2026-12-31}
     begin
       if fileexists( database_path+database+'_0101.290') then begin name_database:=database; {try preference}database_type:=290;tile_set_stamp; exit; end
     end;
@@ -2838,10 +2866,6 @@ begin
 
   if ((fov>6) and (fileexists( database_path+'g05_0101.290'))) then begin name_database:='g05'; database_type:=290; end //preference for G05 for large FOV
   else
-  if ((fov>6) and (fileexists( database_path+'v05_0101.290'))) then begin name_database:='v05'; database_type:=290; end
-  else
-  if ((fov>6) and (fileexists( database_path+'v17_0101.290'))) then begin name_database:='v17'; database_type:=290; warning:=true; end //preference for V17 for large FOV
-  else
   if fileexists( database_path+'d80_0101.1476') then begin name_database:='d80'; end //for tiny field of view
   else
   if fileexists( database_path+'p80_0101.1476') then begin name_database:='p80'; end {P database 2026-12}
@@ -2849,8 +2873,6 @@ begin
   if fileexists( database_path+'d50_0101.1476') then begin name_database:='d50'; end
   else
   if fileexists( database_path+'p50_0101.1476') then begin name_database:='p50'; end //photometry database {P database 2026-12}
-  else
-  if fileexists( database_path+'v50_0101.1476') then begin name_database:='v50'; end //old photometry database
   else
   if fileexists( database_path+'d20_0101.1476') then begin name_database:='d20'; end
   else
@@ -2862,27 +2884,18 @@ begin
   else
   if fileexists( database_path+'g05_0101.290') then begin name_database:='g05'; database_type:=290; end
   else
-  if fileexists( database_path+'v05_0101.290') then begin name_database:='v05'; database_type:=290; end
-  else
-  if fileexists( database_path+'x80_0101.1476') then begin name_database:='x80'; end
-  else
-  if fileexists( database_path+'h18_0101.1476') then begin name_database:='h18';warning:=true; end //old database sorted on magnitude
-  else
-  if fileexists( database_path+'g18_0101.290') then begin name_database:='g18';warning:=true; database_type:=290; end //old database sorted on magnitude
-  else
-  if fileexists( database_path+'h17_0101.1476') then begin name_database:='h17'; warning:=true;end // old database sorted on magnitude
-  else
-  if fileexists( database_path+'v17_0101.290') then begin name_database:='v17'; database_type:=290;warning:=true; end //old database sorted on magnitude
-  else
-  if fileexists( database_path+'g17_0101.290') then begin name_database:='g17'; database_type:=290;warning:=true; end //old database sorted on magnitude
-  else
   begin
-    application.messagebox(PChar('No star database found at ' + database_path + ' !' + LineEnding + 'Download and install one star database.'), pchar('ASTAP error:'),0);
     result:=false;
+    for i:=0 to high(old_databases) do {Old databases removed 2026-12-31. Auto selection, is only an old database installed?}
+      if fileexists( database_path+old_databases[i]) then
+      begin
+        report_unsupported_database(copy(old_databases[i],1,3));
+        exit;
+      end;
+    application.messagebox(PChar('No star database found at ' + database_path + ' !' + LineEnding + 'Download and install one star database.'), pchar('ASTAP error:'),0);
   end;
 
   if result then tile_set_stamp;{cached tiles of a replaced database are not used}
-  if warning then warning_str:='Old database!'; //first potential warning. No add required
 end;
 
 
@@ -2933,7 +2946,7 @@ type
     record_size    : integer;
     version        : integer;{database_version of the tile}
     dec9_storage   : shortint;
-    mag_header     : integer;{P database 2026-12. Magnitude*10 of the last header record. Kept apart since mag2 is refined for each star of a P database}
+    mag_header     : double;{P database 2026-12. Magnitude of the last header record. Magnitude scale 2026-12-31, was an integer with magnitude*10. Kept apart since mag2 is refined for each star of a P database}
     buf2           : array[1..11] of byte;  {read buffer stars}
     fstream        : TFileStream;{this reader's own handle, only used to load blocks}
     fname          : string; {file of fstream}
@@ -3301,7 +3314,7 @@ end;
 // telescope_ra, telescope_dec [radians], contains to center position of the field of interest
 // field_diameter [radians], FOV diameter of field of interest. This is ignored in searchmode=T}
 // ra, dec [radians],   reported star position
-// mag2 [magnitude*10]  reported star magnitude
+// mag2 [magnitude]  reported star magnitude {Magnitude scale 2026-12-31, was magnitude*10}
 // magG, magRP [magnitude]  Gaia G and RP for record size 8, else zero. Not used in ASTAP for solving {P database 2026-12}
 // result [true/false]  if reported true then more stars are available. If false no more stars available.
 // extra outputs:
@@ -3404,7 +3417,7 @@ begin
            ra_raw:=(ra7 + ra8 shl 8 +ra9 shl 16);{always required, fasted method}
            if ra_raw=$FFFFFF  then  {special magnitude record is found}
            begin
-             r^.mag_header:=dec8-16;{new magn shifted 16 to make sirius and other positive. P database 2026-12, store it also in the reader}
+             r^.mag_header:=(dec8-16)/10;{Magnitude scale 2026-12-31, in magnitudes. New magn shifted 16 to make sirius and other positive. P database 2026-12, store it also in the reader}
              mag2:=r^.mag_header;
              {magnitude is stored in mag2 till new magnitude record is found}
              dec9:=dec7-128;{recover dec9 shortint and put it in storage}
@@ -3439,10 +3452,10 @@ begin
       mag2:=r^.mag_header {required, mag2 could contain the refined magnitude of the previous star}
     else
     begin
-      mag2:=r^.mag_header + p8^.bp_frac*0.1;{BP*10, bp_frac is in 0.01 magnitude}
+      mag2:=r^.mag_header + p8^.bp_frac*0.01;{BP, bp_frac is in 0.01 magnitude. Magnitude scale 2026-12-31}
       if p8^.g_bp<>PHOT_NA then
       begin
-        mag_base:=mag2/10 + p8^.g_bp*0.02; {G}
+        mag_base:=mag2 + p8^.g_bp*0.02; {G. Magnitude scale 2026-12-31}
         magG:=mag_base;
         if p8^.g_rp<>PHOT_NA then
           magRP:=mag_base - p8^.g_rp*0.02;

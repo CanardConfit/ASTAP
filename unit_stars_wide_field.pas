@@ -25,7 +25,7 @@ uses astap_main,
 function read_stars_wide_field : boolean;
 var
   FS    : TFileStream;
-  iSize : Integer;
+  iSize,i : Integer; {Magnitude scale 2026-12-31, i added}
   // For wide field the stars are stored in a single file w08.001 down to magnitude 8. The stars are sorted from bright to faint.
   // The file starts with a 4 byte integer specifying the number of records=stars and has for the W08 value 41246.
   // Each star is stored in a record of three singles (4 byte floats). Starting with magnitude [x10] then  RA [radians]  and finally DEC[radians]. First star is Sirius):
@@ -36,6 +36,7 @@ begin
       FS.ReadBuffer(iSize,SizeOf(iSize));
       SetLength(wide_field_stars,iSize*3);{set length dynamic array}
       FS.ReadBuffer(wide_field_stars[0],isize*3*sizeof(single){bytes});{this only works with one dimensional arrays}
+      for i:=0 to iSize-1 do wide_field_stars[i*3]:=wide_field_stars[i*3]/10;{Magnitude scale 2026-12-31. The file contains magnitude*10, convert to magnitudes}
       wide_database:=name_database;{remember which database is in memory}
       result:=true;
     finally

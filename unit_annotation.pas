@@ -1,6 +1,6 @@
 unit unit_annotation; {deep sky and star annotation & photometry calibation of the image}
 {$mode delphi}
-{Copyright (C) 2017-2026 by Han Kleijn, www.hnsky.org
+{Copyright (C) 2017-2027 by Han Kleijn, www.hnsky.org
  email: han.k.. at...hnsky.org
 
  This Source Code Form is subject to the terms of the Mozilla Public
@@ -1401,9 +1401,7 @@ begin
   if pos('On',datab)=0 then //local or auto
   begin
     firstletter:=uppercase(copy(name_database,1,1));
-    if firstletter='V' then //V50
-      passband:='V' // {P database 2026-12} The B-V of the V50 is no longer read, so only V is available
-    else
+    {Old databases removed 2026-12-31, V50}
     if ((firstletter='I') and (passband='I')) then  //I50
       passband:='I'
     else
@@ -2083,7 +2081,7 @@ end;
 
 procedure plot_and_measure_stars(img : Timage_array; memo: tstrings; var head : Theader; flux_calibration,plot_stars, report_lim_magn: boolean);{flux calibration,  annotate, report limiting magnitude}
 var
-  telescope_ra,telescope_dec,fov,ra2,dec2, magn,magG,magRP{P database 2026-12}, hfd1,star_fwhm,snr, flux, xc,yc, sep,SIN_dec_ref,COS_dec_ref,
+  telescope_ra,telescope_dec,fov,ra2,dec2, magBP,magG,magRP{P database 2026-12},magnitude, hfd1,star_fwhm,snr, flux, xc,yc, sep,SIN_dec_ref,COS_dec_ref,
   standard_error_mean,fov_org,fitsX,fitsY, frac1,frac2,frac3,frac4,x,y,x2,y2,flux_snr_7,apert,avg_flux_ratio,adu_e,mag_saturation,correction,val  : double;
   star_total_counter,len, max_nr_stars, area1,area2,area3,area4,nrstars_required2,count                                                       : integer;
   flip_horizontal, flip_vertical,p_database             : boolean; {P database 2026-12, p_database added, add_bv_correction removed}
@@ -2094,7 +2092,8 @@ var
 
     procedure plot_star;
     var
-      magnitude,ADenominator : double;
+      ADenominator,mag_size : double; {Star labels 2026-12-31, mag_size and label_str added}
+      label_str    : string;
     begin
      // if ((flux_calibration) and ( bp_rp>12) and (bp_rp<>999){mono colour database})then exit;{too red star for flux calibration. Bp-Rp>1.2 for about 30% of the stars}
       celestial_to_pixel(head,ra2,dec2,true, fitsX,fitsY);{ra,dec to fitsX,fitsY}
@@ -2105,31 +2104,44 @@ var
       begin
         inc(star_total_counter);
 
+
+        if database_type>0 then //local database. Magnitude scale 2026-12-31, was >1. The W08 is type 1
+        begin
+          if ((p_database) and (magG<>0)) then
+            magnitude:=transform_gaia(database_passband_active,magG,magBP,magRP,4 {Gaia DR4}) {B, V, R, I.. from BP, G and RP. Zero if RP is not available or the colour is outside the valid range}
+          else
+            magnitude:=magBP;
+        end;
+
         if plot_stars then
         begin {annotate}
           if flip_horizontal then x2:=(head.width-1)-x else x2:=x;
           if flip_vertical   then y2:=y            else y2:=(head.height-1)-y;
 
-          if ((p_database) and (magRP<>0)) then {colour version. P database 2026-12}
+          {Star labels 2026-12-31. Label is the magnitude*10 in the active passband. If this one is unknown or the star is not suited for photometry, then green with BPxxx for the P databases and Gxxx for Gaia online}
+          if ((magnitude<>0) and ((p_database=false) or (magG<>0))) then
           begin
-            mainform1.image1.Canvas.textout(round(x2),round(y2),inttostr(round(magn))+':'+inttostr(round(magn-magRP*10)) {   +'<-'+inttostr(area290) }); //BP*10 : (BP-RP)*10
-            mainform1.image1.canvas.pen.color:=Gaia_star_color(magn/10-magRP);{color circel}
+            label_str:=inttostr(round(magnitude*10));
+            if ((magBP<>0) and (magRP<>0)) then {P database or Gaia online. Not for the D databases, these have no RP}
+              mainform1.image1.canvas.pen.color:=Gaia_star_color(magBP-magRP);{BP-RP color circel}
           end
           else
           begin
-            if p_database then mainform1.image1.canvas.pen.color:=$00FF00; {unknown colour, green. P database 2026-12}
-            mainform1.image1.Canvas.textout(round(x2),round(y2),inttostr(round(magn)) );
+            mainform1.image1.canvas.pen.color:=$00FF00; {green}
+            if p_database then
+              label_str:='BP'+inttostr(round(magBP*10))
+            else
+              label_str:='G'+inttostr(round(magG*10));
           end;
+          mainform1.image1.Canvas.textout(round(x2),round(y2),label_str);
 
-          len:=round((200-magn)/5.02);
+          if magBP<>0 then mag_size:=magBP else mag_size:=magG+0.5;{online star without BP}
+          len:=round((20-mag_size)/0.502);
           mainform1.image1.canvas.ellipse(round(x2-len),round(y2-len),round(x2+1+len),round(y2+1+len));{circle, the y+1,x+1 are essential to center the circle(ellipse) at the middle of a pixel. Otherwise center is 0.5,0.5 pixel wrong in x, y}
         end;
 
-        magnitude:=magn/10; {DR4 transformation 2026-12, moved up}
-        if ((p_database) and (magG<>0)) then
-          magnitude:=transform_gaia(database_passband_active,magG,magn/10 {BP},magRP,4 {Gaia DR4});{B, V, R, I.. from BP, G and RP. Zero if RP is not available or the colour is outside the valid range}
 
-        if ((flux_calibration) and ((p_database=false) or ((magG<>0) and (magnitude<>0)))) then {P database 2026-12. Skip the stars of a P database which are not suited for photometry (variable, merged double, no or bad BP, unreliable G, supplement). They have magG=0}
+        if ((flux_calibration) and (magnitude<>0) and ((p_database=false) or (magG<>0))) then {Magnitude scale 2026-12-31. Magnitude is also zero for online stars which are not suited for photometry. P database 2026-12. Skip the stars of a P database which are not suited for photometry (variable, merged double, no or bad BP, unreliable G, supplement). They have magG=0}
         begin
           HFD(img,round(x),round(y), annulus_radius{14,annulus radius},head.mzero_radius,adu_e {adu_e. SNR only in ADU for consistency}, hfd1,star_fwhm,snr,flux,xc,yc);{star HFD and FWHM}
           if ((hfd1<15) and (hfd1>=0.8) {two pixels minimum}) then
@@ -2178,6 +2190,9 @@ var
         end;{flux calibration}
       end;
     end;
+
+
+
 begin
   if ((head.naxis<>0) and (head.cd1_1<>0)) then
   begin
@@ -2238,7 +2253,7 @@ begin
     {sets file290 so do before fov selection}
     if pos('On',stackmenu1.reference_database1.text)=0 then  //local database
       begin
-        if select_star_database(stackmenu1.reference_database1.text,head.height*abs(head.cdelt2) {fov})=false then exit;
+        if select_star_database(stackmenu1.reference_database1.text,head.height*abs(head.cdelt2) {fov})=false then begin Screen.Cursor:=crDefault; exit; end;{Old databases removed 2026-12-31, restore cursor}
         memo2_message('Using star database '+uppercase(name_database)+' as reference.');
         get_database_passband(head.filter_name,{out} database_passband_active);//report selected database passband
     end
@@ -2246,18 +2261,18 @@ begin
     begin  //Reading online database. Update if required
       get_database_passband(head.filter_name,{out} selected_passband);//report selected Gaia passband
 
-      if ((gaia_magn_limit+0.01<mag2/10) or (online_database_outdated)) then sep:=999 //update required based on magnitude. ESA archive 2026-12, or an other source selected
+      if ((gaia_magn_limit+0.01<mag2 {Magnitude scale 2026-12-31}) or (online_database_outdated)) then sep:=999 //update required based on magnitude. ESA archive 2026-12, or an other source selected
       else
       ang_sep(telescope_ra,telescope_dec,gaia_ra,gaia_dec,sep);//update required based on position
 
       if ((sep>0.15*fov_org) or (online_database=nil)) then  //other sky area, update Gaia database online
       begin
-        if select_star_database(stackmenu1.star_database1.text,fov_org {fov})=false then exit;
+        if select_star_database(stackmenu1.star_database1.text,fov_org {fov})=false then begin Screen.Cursor:=crDefault; exit; end;{Old databases removed 2026-12-31, restore cursor}
 
        if read_stars(telescope_ra,telescope_dec,fov_org, database_type, max_nr_stars,{out} starlist1) then {read star from local star database to find the maximum magnitude required for this. Max magnitude is stored in mag2}
         begin //maximum magnitude mag2 is known for the amount of stars for calibration using online stars
-          memo2_message('Requires stars down to magnitude '+floattostrF(mag2/10,FFFixed,0,2)+ ' for '+inttostr( max_nr_stars)+' stars')  ;
-          if read_stars_online(telescope_ra,telescope_dec,fov_org, mag2/10 {max_magnitude})= false then
+          memo2_message('Requires stars down to magnitude '+floattostrF(mag2 {Magnitude scale 2026-12-31},FFFixed,0,2)+ ' for '+inttostr( max_nr_stars)+' stars')  ;
+          if read_stars_online(telescope_ra,telescope_dec,fov_org, mag2 {max_magnitude. Magnitude scale 2026-12-31})= false then
           begin
             memo2_message('Error. failure accessing the online Gaia star database!');
             Screen.Cursor:=crDefault;
@@ -2297,7 +2312,8 @@ begin
         if open_database(telescope_dec,area1)=false then begin exit; end; {open database file or reset buffer}
         p_database:=(database_record_size=8);{P database 2026-12}
         nrstars_required2:=trunc(max_nr_stars * frac1);
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,magG,magRP)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magBP,magG,magRP)) ) do
+          plot_star;{add star}
       end;
 
       {read 2th area}
@@ -2306,7 +2322,8 @@ begin
         if open_database(telescope_dec,area2)=false then begin exit; end; {open database file or reset buffer}
         p_database:=(database_record_size=8);{P database 2026-12}
         nrstars_required2:=trunc(max_nr_stars * (frac1+frac2));
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,magG,magRP)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magBP,magG,magRP)) ) do
+          plot_star;{add star}
       end;
 
       {read 3th area}
@@ -2315,7 +2332,8 @@ begin
         if open_database(telescope_dec,area3)=false then begin exit; end; {open database file or reset buffer}
         p_database:=(database_record_size=8);{P database 2026-12}
         nrstars_required2:=trunc(max_nr_stars * (frac1+frac2+frac3));
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,magG,magRP)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magBP,magG,magRP)) ) do
+          plot_star;{add star}
       end;
       {read 4th area}
       if area4<>0 then {read 4th area}
@@ -2323,7 +2341,8 @@ begin
         if open_database(telescope_dec,area4)=false then begin exit; end; {open database file or reset buffer}
         p_database:=(database_record_size=8);{P database 2026-12}
         nrstars_required2:=trunc(max_nr_stars * (frac1+frac2+frac3+frac4));
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,magG,magRP)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magBP,magG,magRP)) ) do
+          plot_star;{add star}
       end;
       close_star_database;
     end
@@ -2335,7 +2354,7 @@ begin
       count:=0;
       while ((star_total_counter<max_nr_stars) and  (count<length(wide_field_stars) div 3) ) do {star file 001 database read. Read up to nrstars_required}
       begin
-        magn:=wide_field_stars[count*3];{contains: mag1, ra1,dec1, magn,ra2,dec2,mag3........}
+        magBP:=wide_field_stars[count*3];{contains: mag1, ra1,dec1, magn,ra2,dec2,mag3........}
         ra2:=wide_field_stars[count*3+1];
         dec2:=wide_field_stars[count*3+2];
         ang_sep(ra2,dec2,telescope_ra,telescope_dec, sep);{angular seperation}
@@ -2356,9 +2375,14 @@ begin
        begin
          ra2:=online_database[0,count];
          dec2:=online_database[1,count];
-         magn:=online_database[5,count]*10;//magnitude
-         if magn<>0 then
+         magBP:=online_database[3,count];//Gaia BP. Magnitude scale 2026-12-31
+         magG:=online_database[2,count];//Gaia G. Magnitude scale 2026-12-31
+         if ((magBP<>0) or (magG<>0)) then {Star labels 2026-12-31. Show also the stars without BP. They are not used for the calibration since magnitude is zero}
+         begin
+           magRP:=online_database[4,count];//Gaia RP
+           magnitude:=online_database[5,count];//transformed magnitude. Zero if not suited for photometry
            plot_star;{add star}
+         end;
          inc(count);
        end;
      end;
@@ -2567,7 +2591,7 @@ begin
 
 
     {sets file290 so do before fov selection}
-    if select_star_database(stackmenu1.star_database1.text,15 {neutral})=false then exit;
+    if select_star_database(stackmenu1.star_database1.text,15 {neutral})=false then begin Screen.Cursor:=crDefault; exit; end;{Old databases removed 2026-12-31, restore cursor}
 
     setlength(distortion_data,4,max_nr_stars);
     stars_measured:=0;{star number}
@@ -2744,7 +2768,7 @@ begin
     {Fits range 1..width, if range 1,2,3,4  then middle is 2.5=(4+1)/2 }
     sensor_coordinates_to_celestial(head,(head.width+1)/2,(head.height+1)/2,0 {wcs is sufficient},telescope_ra,telescope_dec); {RA,DEC position of the middle of the image. Works also for case head.crpix1,head.crpix2 are not in the middle}
 
-    if select_star_database(stackmenu1.star_database1.text,15 {neutral})=false then exit; {sets file290 so do before fov selection}
+    if select_star_database(stackmenu1.star_database1.text,15 {neutral})=false then begin Screen.Cursor:=crDefault; exit; end;{Old databases removed 2026-12-31, restore cursor} {sets file290 so do before fov selection}
 
     fov_org:= sqrt(sqr(head.width*head.cdelt1)+sqr(head.height*head.cdelt2))*pi/180; {field of view with 0% extra}
 
@@ -2843,11 +2867,11 @@ begin
        begin
          ra2:=online_database[0,count];
          dec2:=online_database[1,count];
-         mag2:=online_database[5,count]*10; // transformed magnitude
+         mag2:=online_database[5,count]; // transformed magnitude. Magnitude scale 2026-12-31. The factor 10 made the combined magnitude in plot_star wrong
          if mag2=0 then
-           mag2:=online_database[3,count]*10; // use BP magnitude
+           mag2:=online_database[3,count]; // use BP magnitude
          if mag2=0 then
-            mag2:=(online_database[2,count]+0.5)*10; //use G magnitude instead, {BP~GP+0.5}
+            mag2:=online_database[2,count]+0.5; //use G magnitude instead, {BP~GP+0.5}
          plot_star;{add star}
          inc(count);
        end;

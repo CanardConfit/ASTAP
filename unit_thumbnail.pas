@@ -1,6 +1,6 @@
 unit unit_thumbnail; {FPC unit, shows FITS images as thumbnails (3*X)in a form using Timages. Form is fully resizable and thumbnails (Timage) will follow using the Timage stretch function}
 {$mode delphi}
-{Copyright (C) 2017-2026 by Han Kleijn, www.hnsky.org
+{Copyright (C) 2017-2027 by Han Kleijn, www.hnsky.org
 email: han.k.. at...hnsky.org
 
 This Source Code Form is subject to the terms of the Mozilla Public
