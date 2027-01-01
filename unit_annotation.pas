@@ -1401,16 +1401,13 @@ begin
   if pos('On',datab)=0 then //local or auto
   begin
     firstletter:=uppercase(copy(name_database,1,1));
-    if firstletter='V' then //V50, version 2
-    begin
-      //passband is already correct and will be the same as the filter
-      if ((passband<>'B')  or  (name_database<>'v50'))then
-         passband:='V';// V50 can be only B or V. so for R, I, SG, SR, SI it should be V as default
-    end
+    if firstletter='V' then //V50
+      passband:='V' // {P database 2026-12} The B-V of the V50 is no longer read, so only V is available
     else
     if ((firstletter='I') and (passband='I')) then  //I50
       passband:='I'
-    else //D80, D50, G05
+    else
+    if firstletter<>'P' then //D80, D50, G05. {DR4 transformation 2026-12. For the P databases keep passband the same as the filter. The magnitudes are calculated from BP, G and RP}
       passband:='BP';
     memo2_message('Local database as set in tab Photometry. Filter='+filterstr+'. Local database = '+passband);
   end
@@ -1771,7 +1768,8 @@ begin
      none_manual:=stackmenu1.measuring_method1.itemindex>0;//if true extract all else only the manually clicked stars.
    end;
 
-    get_database_passband(head.filter_name,{out} head.passband_database);//select applicable passband for annotation in case photometry is not calibrated
+    if head.mzero=0 then {DR4 transformation 2026-12. Do not overwrite the passband of an existing calibration. The solver could have selected an other local database}
+      get_database_passband(head.filter_name,{out} head.passband_database);//select applicable passband for annotation in case photometry is not calibrated
 
     text_counter:=0;
     setlength(text_dimensions,1000);
@@ -2027,23 +2025,21 @@ end;{plot vsp stars}
 
 
 
-function Gaia_star_color(B_V50: integer):integer;
+function Gaia_star_color(Bp_Rp: double):integer; {P database 2026-12. Input is now BP-RP in magnitudes. The limits are the old B-V limits converted with the Gaia DR4 relations}
 begin
-  if B_V50=-128  then result:=$00FF00 {unknown, green}
+  if Bp_Rp<=-0.30 then result:=$FF0000 {<-0.30 blauw}
   else
-  if B_V50<=-0.25*50 then result:=$FF0000 {<-0.25 blauw}
+  if Bp_Rp<=-0.15 then result:=$FFFF00 {-0.30 tot -0.15 cyaan}
   else
-  if B_V50<=-0.1*50 then result:=$FFFF00 {-0.25 tot -0.1 cyaan}
+  if Bp_Rp<=0.47 then result:=$FFFFFF {-0.15 tot 0.47 wit}
   else
-  if B_V50<=0.3*50 then result:=$FFFFFF {-0.1 tot 0.3 wit}
+  if Bp_Rp<=0.92 then result:=$A5FFFF {0.47 tot 0.92 geelwit}
   else
-  if B_V50<=0.7*50 then result:=$A5FFFF {0.3 tot 0.7 geelwit}
+  if Bp_Rp<=1.26 then result:=$00FFFF {0.92 tot 1.26 geel}
   else
-  if B_V50<=1.0*50 then result:=$00FFFF {0.7 tot 1.0 geel}
+  if Bp_Rp<=2.02 then result:=$00A5FF {1.26 tot 2.02 oranje}
   else
-  if B_V50<=1.5*50 then result:=$00A5FF {1.0 tot 1.5 oranje}
-  else
-  result:=$0000FF; {>1.5 rood}
+  result:=$0000FF; {>2.02 rood}
 end;
 
 
@@ -2087,10 +2083,10 @@ end;
 
 procedure plot_and_measure_stars(img : Timage_array; memo: tstrings; var head : Theader; flux_calibration,plot_stars, report_lim_magn: boolean);{flux calibration,  annotate, report limiting magnitude}
 var
-  telescope_ra,telescope_dec,fov,ra2,dec2, magn,B_V50, hfd1,star_fwhm,snr, flux, xc,yc, sep,SIN_dec_ref,COS_dec_ref,
+  telescope_ra,telescope_dec,fov,ra2,dec2, magn,magG,magRP{P database 2026-12}, hfd1,star_fwhm,snr, flux, xc,yc, sep,SIN_dec_ref,COS_dec_ref,
   standard_error_mean,fov_org,fitsX,fitsY, frac1,frac2,frac3,frac4,x,y,x2,y2,flux_snr_7,apert,avg_flux_ratio,adu_e,mag_saturation,correction,val  : double;
   star_total_counter,len, max_nr_stars, area1,area2,area3,area4,nrstars_required2,count                                                       : integer;
-  flip_horizontal, flip_vertical,add_bv_correction      : boolean;
+  flip_horizontal, flip_vertical,p_database             : boolean; {P database 2026-12, p_database added, add_bv_correction removed}
   flux_ratio_array,hfd_x_sd, flux_peak_ratio,snr_list   : array of double;
   selected_passband                                     : string;
   data_max          : single;
@@ -2114,19 +2110,26 @@ var
           if flip_horizontal then x2:=(head.width-1)-x else x2:=x;
           if flip_vertical   then y2:=y            else y2:=(head.height-1)-y;
 
-          if B_V50>-999 then {colour version}
+          if ((p_database) and (magRP<>0)) then {colour version. P database 2026-12}
           begin
-            mainform1.image1.Canvas.textout(round(x2),round(y2),inttostr(round(magn))+':'+inttostr(round(B_V50/5)) {   +'<-'+inttostr(area290) }); //B_V50 is (B-V) * 50
-            mainform1.image1.canvas.pen.color:=Gaia_star_color(round(B_V50));{color circel}
+            mainform1.image1.Canvas.textout(round(x2),round(y2),inttostr(round(magn))+':'+inttostr(round(magn-magRP*10)) {   +'<-'+inttostr(area290) }); //BP*10 : (BP-RP)*10
+            mainform1.image1.canvas.pen.color:=Gaia_star_color(magn/10-magRP);{color circel}
           end
           else
+          begin
+            if p_database then mainform1.image1.canvas.pen.color:=$00FF00; {unknown colour, green. P database 2026-12}
             mainform1.image1.Canvas.textout(round(x2),round(y2),inttostr(round(magn)) );
+          end;
 
           len:=round((200-magn)/5.02);
           mainform1.image1.canvas.ellipse(round(x2-len),round(y2-len),round(x2+1+len),round(y2+1+len));{circle, the y+1,x+1 are essential to center the circle(ellipse) at the middle of a pixel. Otherwise center is 0.5,0.5 pixel wrong in x, y}
         end;
 
-        if ((flux_calibration) and (B_V50<>-128 {if -128 then unreliable Johnson-V magnitude, either Bp or Rp is missing in Gaia})) then    //For mono database B_V50=-999
+        magnitude:=magn/10; {DR4 transformation 2026-12, moved up}
+        if ((p_database) and (magG<>0)) then
+          magnitude:=transform_gaia(database_passband_active,magG,magn/10 {BP},magRP,4 {Gaia DR4});{B, V, R, I.. from BP, G and RP. Zero if RP is not available or the colour is outside the valid range}
+
+        if ((flux_calibration) and ((p_database=false) or ((magG<>0) and (magnitude<>0)))) then {P database 2026-12. Skip the stars of a P database which are not suited for photometry (variable, merged double, no or bad BP, unreliable G, supplement). They have magG=0}
         begin
           HFD(img,round(x),round(y), annulus_radius{14,annulus radius},head.mzero_radius,adu_e {adu_e. SNR only in ADU for consistency}, hfd1,star_fwhm,snr,flux,xc,yc);{star HFD and FWHM}
           if ((hfd1<15) and (hfd1>=0.8) {two pixels minimum}) then
@@ -2153,11 +2156,6 @@ var
                   SetLength(flux_peak_ratio,counter_flux_measured+500);
                 end;
               end;
-
-              if ((database_version=2) and (add_bv_correction)) then
-                magnitude:=magn/10+B_V50/50  //used magnitude. The compiler does weird things in next line flux ratio calculation if magn is changed
-              else
-                magnitude:=magn/10;
 
               flux_ratio_array[counter_flux_measured]:=flux/(power(10,(21 {bias}- magnitude)/2.5)); //Linear flux ratio,  should be constant for all stars.
               snr_list[counter_flux_measured]:=snr;
@@ -2190,8 +2188,9 @@ begin
 
 //    sip:=((ap_order>=2) and (mainform1.Polynomial1.itemindex=1));{use sip corrections?}  Already set
 
-    B_V50:=-999;{not defined in mono versions of the database}
-    add_bv_correction:=false;
+    magG:=0;{P database 2026-12. Only available in the P databases}
+    magRP:=0;
+    p_database:=false;
 
     {Fits range 1..width, if range 1,2,3,4  then middle is 2.5=(4+1)/2 }
     sensor_coordinates_to_celestial(head,(head.width+1)/2,(head.height+1)/2,1{wcs and sip if available},telescope_ra,telescope_dec); {RA,DEC position of the middle of the image. Works also for case head.crpix1,head.crpix2 are not in the middle}
@@ -2242,13 +2241,12 @@ begin
         if select_star_database(stackmenu1.reference_database1.text,head.height*abs(head.cdelt2) {fov})=false then exit;
         memo2_message('Using star database '+uppercase(name_database)+' as reference.');
         get_database_passband(head.filter_name,{out} database_passband_active);//report selected database passband
-        add_bv_correction:=((database_passband_active='B') and (uppercase(copy(name_database,1,1))='V'));//dual passband V50 active
     end
     else
     begin  //Reading online database. Update if required
       get_database_passband(head.filter_name,{out} selected_passband);//report selected Gaia passband
 
-      if gaia_magn_limit+0.01<mag2/10 then sep:=999 //update required based on magnitude
+      if ((gaia_magn_limit+0.01<mag2/10) or (online_database_outdated)) then sep:=999 //update required based on magnitude. ESA archive 2026-12, or an other source selected
       else
       ang_sep(telescope_ra,telescope_dec,gaia_ra,gaia_dec,sep);//update required based on position
 
@@ -2261,7 +2259,7 @@ begin
           memo2_message('Requires stars down to magnitude '+floattostrF(mag2/10,FFFixed,0,2)+ ' for '+inttostr( max_nr_stars)+' stars')  ;
           if read_stars_online(telescope_ra,telescope_dec,fov_org, mag2/10 {max_magnitude})= false then
           begin
-            memo2_message('Error. failure accessing Vizier for Gaia star database!');
+            memo2_message('Error. failure accessing the online Gaia star database!');
             Screen.Cursor:=crDefault;
             exit;
           end;
@@ -2297,31 +2295,35 @@ begin
       if area1<>0 then {read 1th area}
       begin
         if open_database(telescope_dec,area1)=false then begin exit; end; {open database file or reset buffer}
+        p_database:=(database_record_size=8);{P database 2026-12}
         nrstars_required2:=trunc(max_nr_stars * frac1);
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,B_V50)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,magG,magRP)) ) do plot_star;{add star}
       end;
 
       {read 2th area}
       if area2<>0 then {read 2th area}
       begin
         if open_database(telescope_dec,area2)=false then begin exit; end; {open database file or reset buffer}
+        p_database:=(database_record_size=8);{P database 2026-12}
         nrstars_required2:=trunc(max_nr_stars * (frac1+frac2));
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,B_V50)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,magG,magRP)) ) do plot_star;{add star}
       end;
 
       {read 3th area}
       if area3<>0 then {read 3th area}
       begin
         if open_database(telescope_dec,area3)=false then begin exit; end; {open database file or reset buffer}
+        p_database:=(database_record_size=8);{P database 2026-12}
         nrstars_required2:=trunc(max_nr_stars * (frac1+frac2+frac3));
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,B_V50)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,magG,magRP)) ) do plot_star;{add star}
       end;
       {read 4th area}
       if area4<>0 then {read 4th area}
       begin
         if open_database(telescope_dec,area4)=false then begin exit; end; {open database file or reset buffer}
+        p_database:=(database_record_size=8);{P database 2026-12}
         nrstars_required2:=trunc(max_nr_stars * (frac1+frac2+frac3+frac4));
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,B_V50)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, magn,magG,magRP)) ) do plot_star;{add star}
       end;
       close_star_database;
     end
@@ -2467,7 +2469,7 @@ end;{plot stars}
 
 procedure measure_distortion(out stars_measured : integer);{measure or plot distortion}
 var
-  telescope_ra,telescope_dec,fov,fov_org,ra2,dec2, mag2,B_V50, hfd1,star_fwhm,snr, flux, xc,yc,
+  telescope_ra,telescope_dec,fov,fov_org,ra2,dec2, mag2,magG,magRP{P database 2026-12, replace B_V50}, hfd1,star_fwhm,snr, flux, xc,yc,
   frac1,frac2,frac3,frac4,x,y,x2,y2,astrometric_error_innner, astrometric_error_outer,sep,
   ra3,dec3,astrometric_error_innnerPS,astrometric_error_outerPS                                 : double;
   star_total_counter, max_nr_stars, area1,area2,area3,area4,nrstars_required2,i,sub_counter,
@@ -2544,8 +2546,6 @@ begin
     flip_vertical:=mainform1.flip_vertical1.Checked;
     flip_horizontal:=mainform1.flip_horizontal1.Checked;
 
-    B_V50:=-999;{not defined in mono versions of the database}
-
     {Fits range 1..width, if range 1,2,3,4  then middle is 2.5=(4+1)/2 }
     sensor_coordinates_to_celestial(head,(head.width+1)/2,(head.height+1)/2,0{wcs only},telescope_ra,telescope_dec); {RA,DEC position of the middle of the image. Works also for case head.crpix1,head.crpix2 are not in the middle}
 
@@ -2591,7 +2591,7 @@ begin
       begin
         if open_database(telescope_dec,area1)=false then begin exit; end; {open database file or reset buffer}
         nrstars_required2:=trunc(max_nr_stars * frac1);
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, mag2,B_V50)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, mag2,magG,magRP)) ) do plot_star;{add star}
       end;
 
       {read 2th area}
@@ -2599,7 +2599,7 @@ begin
       begin
         if open_database(telescope_dec,area2)=false then begin exit; end; {open database file or reset buffer}
         nrstars_required2:=trunc(max_nr_stars * (frac1+frac2));
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, mag2,B_V50)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, mag2,magG,magRP)) ) do plot_star;{add star}
       end;
 
       {read 3th area}
@@ -2607,14 +2607,14 @@ begin
       begin
         if open_database(telescope_dec,area3)=false then begin exit; end; {open database file or reset buffer}
         nrstars_required2:=trunc(max_nr_stars * (frac1+frac2+frac3));
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, mag2,B_V50)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, mag2,magG,magRP)) ) do plot_star;{add star}
       end;
       {read 4th area}
       if area4<>0 then {read 4th area}
       begin
         if open_database(telescope_dec,area4)=false then begin exit; end; {open database file or reset buffer}
         nrstars_required2:=trunc(max_nr_stars * (frac1+frac2+frac3+frac4));
-        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, mag2,B_V50)) ) do plot_star;{add star}
+        while ((star_total_counter<nrstars_required2) and (readdatabase1476(telescope_ra,telescope_dec, fov,{var} ra2,dec2, mag2,magG,magRP)) ) do plot_star;{add star}
       end;
 
       close_star_database;
@@ -2819,7 +2819,7 @@ begin
       //    else
     begin //Database_type=0, Vizier online, Gaia
 
-       if gaia_magn_limit+0.1<m_limit then sep:=999 //update required based on magnitude
+       if ((gaia_magn_limit+0.1<m_limit) or (online_database_outdated)) then sep:=999 //update required based on magnitude. ESA archive 2026-12, or an other source selected
        else
        ang_sep(telescope_ra,telescope_dec,gaia_ra,gaia_dec,sep);//update required based on position
 
@@ -2829,6 +2829,12 @@ begin
          begin
            get_database_passband(head.filter_name,passband);//report local or online database and the database passband
            convert_magnitudes(passband) //convert gaia magnitude to a new magnitude. If the type is already correct, no action will follow
+         end
+         else
+         begin {ESA archive 2026-12. No stars or stars of an other area}
+           memo2_message('Error. failure accessing the online Gaia star database!');
+           Screen.Cursor:=crDefault;
+           exit;
          end;
        end;
        count:=0;

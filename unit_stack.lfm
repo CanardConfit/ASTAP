@@ -75,7 +75,7 @@ object stackmenu1: Tstackmenu1
         Hint = 'Stack menu'
         Top = 0
         Width = 1920
-        ActivePage = lights
+        ActivePage = Tab_setting1
         Align = alClient
         AutoSize = True
         Images = ImageList2
@@ -83,7 +83,7 @@ object stackmenu1: Tstackmenu1
         ParentFont = False
         ParentShowHint = False
         ShowHint = True
-        TabIndex = 0
+        TabIndex = 15
         TabOrder = 0
         OnChange = pagecontrol1Change
         OnMouseMove = pagecontrol1MouseMove
@@ -197,6 +197,7 @@ object stackmenu1: Tstackmenu1
                 Caption = 'HFD'
                 MinWidth = 40
                 Width = 40
+                SortIndicator = siDescending
               end            
               item
                 Alignment = taRightJustify
@@ -324,6 +325,7 @@ object stackmenu1: Tstackmenu1
             ScrollBars = ssAutoBoth
             SmallImages = ImageList_colors
             SortColumn = 5
+            SortDirection = sdDescending
             SortType = stText
             TabOrder = 2
             ViewStyle = vsReport
@@ -7951,6 +7953,9 @@ object stackmenu1: Tstackmenu1
               'https://vizier.idia.ac.za'
               'http://vizier.nao.ac.jp'
               'http://vizier.china-vo.org'
+              'ESA archive DR4'
+              'ESA archive DR3'
+              ''
             )
             ParentFont = False
             TabOrder = 0

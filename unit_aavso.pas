@@ -192,6 +192,7 @@ implementation
 
 {$R *.lfm}
 uses //astap_main,
+     unit_online_gaia, {ESA archive 2026-12, for online_gaia_release}
      unit_stack,
      unit_star_database,{for name_database only}
      unit_annotation,
@@ -2540,7 +2541,8 @@ begin
            check_magn_str:='?';//clear for case failure
 
            if pos('On',stackmenu1.reference_database1.text)=0 then //local database
-             if pos('v',name_database)>0 then magn_type:='Local V or B.' else magn_type:='using BM magnitude.'
+             if uppercase(copy(stackmenu1.reference_database1.text,1,1))='P' then magn_type:='transformed' else {DR4 transformation 2026-12}
+             if pos('v',name_database)>0 then magn_type:='Local V.'{P database 2026-12} else magn_type:='using BM magnitude.'
            else  //online database
              magn_type:='transformed';
 
@@ -2782,7 +2784,13 @@ begin
              valid_comp:=true; //ensemble mode, no conversion error because comp is not used
              abbrv_comp_clean_report:='ENSEMBLE';
              comp_magn_str:='na';
-             comp_magn_info:='Ensemble of Gaia DR3 stars ('+ magn_type+')';
+             if uppercase(copy(stackmenu1.reference_database1.text,1,1))='P' then {DR4 transformation 2026-12}
+               comp_magn_info:='Ensemble of Gaia DR4 stars ('+ magn_type+')'
+             else
+             if pos('On',stackmenu1.reference_database1.text)>0 then {ESA archive 2026-12}
+               comp_magn_info:='Ensemble of Gaia DR'+inttostr(online_gaia_release)+' stars ('+ magn_type+')'
+             else
+               comp_magn_info:='Ensemble of Gaia DR3 stars ('+ magn_type+')';
              transf_str:='NO'; //No is no transformation, YES is transformation.
            end;
 

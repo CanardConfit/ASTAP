@@ -2820,13 +2820,13 @@ option&nbsp; "Disable star autocenter". This option is not stored.</big></p><p a
   <td class="xl25" style="border-left: medium none; font-weight: bold; width: 195px;"><big>Reference
   star database</big></td>
   <td style="width: 151px;"><big><span style="font-weight: bold;">Match between filter and database.&nbsp;</span></big></td><td class="xl25" style="border-top: medium none; border-left: medium none; font-weight: bold; width: 132px;"><big>Status bar magnitude</big></td>
-  <td class="xl25" style="border-top: medium none; border-left: medium none; font-weight: bold; width: 172px;"><big>Listview/photometry tab magnitude</big><span style="font-weight: normal;">. (Initial magnitude is calculated from flux and database)</span></td>
+  <td class="xl25" style="border-top: medium none; border-left: medium none; font-weight: bold; width: 172px;"><big>Listview/photometry tab magnitude</big><span style="font-weight: normal;">. (Initial intrumental magnitude is calculated from flux and reference database)</span></td>
   <td class="xl25" style="border-top: medium none; border-left: medium none; font-weight: bold; width: 230px;"><big>Reported
-  magnitude with option Gaia ensemble&nbsp;</big><big>&nbsp;</big><span style="font-weight: normal;">(magnitude is calculated from flux and Gaia database)</span></td>
+  magnitude with option Gaia ensemble&nbsp;</big><big>&nbsp;</big><span style="font-weight: normal;">(magnitude is calculated from flux and&nbsp;reference database)</span></td>
   <td class="xl25" style="border-top: medium none; border-left: medium none; font-weight: bold; width: 221px;"><big>Reported
-  magnitude using COMP star (s) </big><span style="font-weight: normal;">(listview magnitude is corrected using COMP)</span></td>
+  magnitude using COMP star (s) </big><span style="font-weight: normal;">(listview instrumental magnitude is corrected using COMP star(s))</span></td>
   <td class="xl25" style="border-top: medium none; border-left: medium none; font-weight: bold; width: 338px;"><big>Transformation
-  correction applied (only required for inferior filters)&nbsp;</big><span style="font-weight: normal;">(listview magnitude is corrected using COMP and transformation correction is applied)</span></td>
+  correction applied (only required for inferior filters or different colour COMP star)&nbsp;</big><span style="font-weight: normal;">(listview instrumental magnitude is corrected using COMP star(s) values and transformation factors</span></td>
  </tr>
  
  
@@ -2835,19 +2835,19 @@ option&nbsp; "Disable star autocenter". This option is not stored.</big></p><p a
  
  <tr style="height: 12.75pt;" height="17">
   <td class="xl26" style="border-top: medium none; height: 12.75pt; width: 178px;" height="17"><big>CV <small>(clear view)</small></big></td>
-  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50</big></td>
+  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50</big><big>&nbsp;&nbsp; </big><big>(contains B &amp; V)</big></td>
   <td style="width: 151px;"></td><td class="xl26" style="border-top: medium none; border-left: medium none; width: 132px;"><big>Erroneous V</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; width: 172px;"><big>Erroneous V</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; width: 230px; background-color: rgb(153, 153, 153);"><big>BP (Gaia blue)</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; width: 221px;"><big>-</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; width: 338px;"><big>-</big></td>
  </tr>
- <tr><td>CV</td><td style="width: 195px;"><big>D80</big></td><td style="width: 151px;"><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;">&#10004; </strong><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;"></strong> (CV&#8776;BP)<strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;"></strong></td><td style="background-color: rgb(153, 153, 153); width: 132px;"><big>BP (Gaia blue)</big></td><td style="background-color: rgb(153, 153, 153); width: 172px;"><big>BP (Gaia blue)</big></td><td style="background-color: rgb(153, 153, 153); width: 230px;"><big>BP (Gaia blue)</big></td><td style="width: 221px;"><big>-</big></td><td style="width: 338px;"><big>-</big></td></tr><tr style="height: 12.75pt;" height="17">
+ <tr><td>CV</td><td style="width: 195px;"><big>D80</big><big>&nbsp;&nbsp; </big><big>(contains Gaia BP)</big></td><td style="width: 151px;"><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;">&#10004; </strong><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;"></strong> (CV&#8776;BP)<strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;"></strong></td><td style="background-color: rgb(153, 153, 153); width: 132px;"><big>BP (Gaia blue)</big></td><td style="background-color: rgb(153, 153, 153); width: 172px;"><big>BP (Gaia blue)</big></td><td style="background-color: rgb(153, 153, 153); width: 230px;"><big>BP (Gaia blue)</big></td><td style="width: 221px;"><big>-</big></td><td style="width: 338px;"><big>-</big></td></tr><tr style="height: 12.75pt;" height="17">
   <td class="xl26" style="border-top: medium none; height: 12.75pt; width: 178px;" height="17"><big>TB (OSC
   split)</big></td>
-  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50 or D80</big></td>
-  <td style="width: 151px;"></td><td class="xl26" style="border-top: medium none; border-left: medium none; width: 132px;"><big>Erroneous B</big></td>
-  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 172px;"><big>Erroneous TB</big></td>
+  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50 </big><big>&nbsp;&nbsp; </big><big>(contains B &amp; V)</big></td>
+  <td style="width: 151px;"><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;">&#10004;</strong>( TB=B_trans)</td><td class="xl26" style="border-top: medium none; border-left: medium none; width: 132px; background-color: rgb(204, 255, 255);"><big>B poor</big></td>
+  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 172px; background-color: rgb(204, 255, 255);"><big>B poor</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; background-color: rgb(204, 255, 255); width: 230px;"><big>TB poor</big></td>
   <td class="xl28" style="border-top: medium none; border-left: medium none; background-color: rgb(204, 255, 255); width: 221px;"><big>TB</big></td>
   <td class="xl28" style="border-top: medium none; border-left: medium none; background-color: rgb(204, 255, 255); width: 338px;"><big>B</big></td>
@@ -2855,43 +2855,42 @@ option&nbsp; "Disable star autocenter". This option is not stored.</big></p><p a
  <tr style="height: 12.75pt;" height="17">
   <td class="xl26" style="border-top: medium none; height: 12.75pt; width: 178px;" height="17"><big>TG (OSC
   split)</big></td>
-  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50 &nbsp; &nbsp;</big><big>(contains only V)</big></td>
+  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50 &nbsp; &nbsp;</big><big>(contains B &amp; V)</big></td>
   <td style="width: 151px;"><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;">&#10004;</strong>( TG=V_trans)</td><td class="xl26" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 132px;"><big>V</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 172px;"><big>TG poor</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 230px;"><big>TG poor</big></td>
   <td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 221px;"><big>TG</big></td>
   <td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 338px;"><big>V</big></td>
  </tr>
- <tr><td><big>TG (OSC
-  split)</big></td><td style="width: 195px;"><big>D80</big></td><td style="width: 151px;"></td><td style="width: 132px;"><big>Erroneous V</big></td><td style="width: 172px;"><big>Erroneous V</big></td><td style="background-color: rgb(153, 255, 153); width: 230px;"><big>TG poor</big></td><td style="background-color: rgb(153, 255, 153); width: 221px;">TG</td><td style="background-color: rgb(153, 255, 153); width: 338px;">V</td></tr><tr style="height: 12.75pt;" height="17">
+ <tr style="height: 12.75pt;" height="17">
   <td class="xl26" style="border-top: medium none; height: 12.75pt; width: 178px;" height="17"><big>TR (OSC
   split)</big></td>
-  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50 or D80</big></td>
+  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50</big><big> &nbsp; &nbsp;</big><big>(contains B &amp; V)</big></td>
   <td style="width: 151px;"></td><td class="xl26" style="border-top: medium none; border-left: medium none; width: 132px;"><big>Erroneous R</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; width: 172px;"><big>Erroneous TR</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; background-color: rgb(255, 204, 153); width: 230px;"><big>TR poor</big></td>
   <td class="xl30" style="border-top: medium none; border-left: medium none; background-color: rgb(255, 204, 153); width: 221px;"><big>TR</big></td>
   <td class="xl30" style="border-top: medium none; border-left: medium none; background-color: rgb(255, 204, 153); width: 338px;"><big>R</big></td>
  </tr>
- <tr><td style="width: 178px;">U</td><td style="width: 195px;"><big>V50 or D80</big></td><td style="width: 151px;"></td><td style="width: 132px;"><big>Erroneous U</big></td><td style="width: 172px;"><big>Erroneous U</big></td><td style="background-color: rgb(255, 153, 255); width: 230px;"><big>U very poor<small> <small>(outside Gaia spec)</small></small></big></td><td style="background-color: rgb(255, 153, 255); width: 221px;"><big>U accurate</big></td><td style="width: 338px;"><big>-</big></td></tr><tr style="height: 12.75pt;" height="17">
+ <tr><td style="width: 178px;">U</td><td style="width: 195px;"><big>V50 or D80</big></td><td style="width: 151px;"></td><td style="width: 132px;"><big>Erroneous U</big></td><td style="width: 172px;"><big>Erroneous U</big></td><td style="background-color: rgb(255, 153, 255); width: 230px;"><big>U very poor<small> <small>(outside Gaia spec)</small></small></big></td><td style="background-color: rgb(255, 153, 255); width: 221px;"><big>U accurate</big></td><td style="width: 338px;"><big>- &nbsp;(future)</big></td></tr><tr style="height: 12.75pt;" height="17">
   <td class="xl26" style="border-top: medium none; height: 12.75pt; width: 178px;" height="17"><big>B</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50 or D80</big></td>
-  <td style="width: 151px;"></td><td class="xl26" style="border-top: medium none; border-left: medium none; width: 132px;"><big>Erroneous B</big></td>
-  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 172px;"><big>Erroneous B</big></td>
+  <td style="width: 151px;"><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;">&#10004;</strong>( TB=V_trans)</td><td class="xl26" style="border-top: medium none; border-left: medium none; width: 132px; background-color: rgb(204, 255, 255);"><big>B poor</big></td>
+  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 172px; background-color: rgb(204, 255, 255);"><big>B poor</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; background-color: rgb(204, 255, 255); width: 230px;"><big>B poor</big></td>
   <td class="xl28" style="border-top: medium none; border-left: medium none; background-color: rgb(204, 255, 255); width: 221px;"><big>B accurate</big></td>
   <td class="xl28" style="border-top: medium none; border-left: medium none; background-color: rgb(204, 255, 255); width: 338px;"><big>B accurate</big></td>
  </tr>
  <tr style="height: 12.75pt;" height="17">
   <td class="xl26" style="border-top: medium none; height: 12.75pt; width: 178px;" height="17"><big>V</big></td>
-  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50 &nbsp;&nbsp;</big><big>(contains only V)</big></td>
+  <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50 &nbsp;&nbsp;</big><big>&nbsp;</big><big>(contains B &amp; V)</big><big></big></td>
   <td style="width: 151px;"><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;">&#10004;</strong> (V=V_trans)</td><td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 132px;"><big>V</big></td>
   <td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 172px;"><big>V</big></td>
   <td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 230px;"><big>V poor</big></td>
   <td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 221px;"><big>V accurate</big></td>
   <td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 338px;"><big>V accurate</big></td>
  </tr>
- <tr><td>V</td><td style="width: 195px;"><big>D80</big></td><td style="width: 151px;"></td><td style="width: 132px;"><big>Erroneous V</big></td><td style="width: 172px;"><big>Erroneous V</big></td><td style="background-color: rgb(153, 255, 153); width: 230px;"><big>V poor</big></td><td style="background-color: rgb(153, 255, 153); width: 221px;"><big>V accurate</big></td><td style="background-color: rgb(153, 255, 153); width: 338px;"><big>V accurate</big></td></tr><tr style="height: 12.75pt;" height="17">
+ <tr><td>V</td><td style="width: 195px;"><big>D80</big><big>&nbsp;&nbsp; </big><big>(contains Gaia BP)</big></td><td style="width: 151px;"></td><td style="width: 132px;"><big>Erroneous V</big></td><td style="width: 172px;"><big>Erroneous V</big></td><td style="background-color: rgb(153, 255, 153); width: 230px;"><big>V poor</big></td><td style="background-color: rgb(153, 255, 153); width: 221px;"><big>V accurate</big></td><td style="background-color: rgb(153, 255, 153); width: 338px;"><big>V accurate</big></td></tr><tr style="height: 12.75pt;" height="17">
   <td class="xl26" style="border-top: medium none; height: 12.75pt; width: 178px;" height="17"><big>Rc</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>V50 or D80</big></td>
   <td style="width: 151px;"></td><td class="xl26" style="border-top: medium none; border-left: medium none; width: 132px;"><big>Erroneous R</big></td>
@@ -2961,7 +2960,7 @@ option&nbsp; "Disable star autocenter". This option is not stored.</big></p><p a
   <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>Gaia online</big></td>
   <td style="width: 151px;"><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;">&#10004;</strong> ( TG&#8776;G_trans)</td><td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 132px;"><big>V poor</big></td>
   <td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 172px;"><big>TG poor</big></td>
-  <td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 230px;">TG<big> poor</big></td>
+  <td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 230px;"><big>TG poor</big><big></big></td>
   <td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 221px;"><big>TG</big></td>
   <td class="xl29" style="border-top: medium none; border-left: medium none; background-color: rgb(153, 255, 153); width: 338px;"><big>V</big></td>
  </tr>
@@ -2975,7 +2974,7 @@ option&nbsp; "Disable star autocenter". This option is not stored.</big></p><p a
   <td class="xl30" style="border-top: medium none; border-left: medium none; background-color: rgb(255, 204, 153); width: 221px;"><big>TR</big></td>
   <td class="xl30" style="border-top: medium none; border-left: medium none; background-color: rgb(255, 204, 153); width: 338px;"><big>R</big></td>
  </tr>
- <tr><td style="width: 178px;">U</td><td style="width: 195px;"><big>Gaia online</big></td><td style="width: 151px;"><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;">&#10004;</strong> ( U&#8776;U_trans)</td><td style="background-color: rgb(255, 153, 255); width: 132px;"><big>U very poor</big></td><td style="background-color: rgb(255, 153, 255); width: 172px;"><big>U very poor</big></td><td style="background-color: rgb(255, 153, 255); width: 230px;"><big>U very poor&nbsp;</big><big><small><small>(outside Gaia spec)</small></small></big></td><td style="background-color: rgb(255, 153, 255); width: 221px;">U<big> accurate</big></td><td style="width: 338px;"><big>-</big></td></tr><tr style="height: 12.75pt;" height="17">
+ <tr><td style="width: 178px;">U</td><td style="width: 195px;"><big>Gaia online</big></td><td style="width: 151px;"><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;">&#10004;</strong> ( U&#8776;U_trans)</td><td style="background-color: rgb(255, 153, 255); width: 132px;"><big>U very poor</big></td><td style="background-color: rgb(255, 153, 255); width: 172px;"><big>U very poor</big></td><td style="background-color: rgb(255, 153, 255); width: 230px;"><big>U very poor&nbsp;</big><big><small><small>(outside Gaia spec)</small></small></big></td><td style="background-color: rgb(255, 153, 255); width: 221px;">U<big> accurate</big></td><td style="width: 338px;"><big>- future</big></td></tr><tr style="height: 12.75pt;" height="17">
   <td class="xl26" style="border-top: medium none; height: 12.75pt; width: 178px;" height="17"><big>B</big></td>
   <td class="xl26" style="border-top: medium none; border-left: medium none; width: 195px;"><big>Gaia online</big></td>
   <td style="width: 151px;"><strong class="rQesXe MPyX" data-sfc-cp="" jsaction="" jscontroller="tP2kf#s32ZS" data-sfc-root="c" jsuid="khkgaf_20" data-complete="true" style="border-bottom: 0px none rgb(10, 10, 10); margin: 0px; font-family: Google Sans,Arial,sans-serif,Noto Color Emoji; font-size: 16px; font-weight: 700; text-decoration: none;">&#10004;</strong> ( B=B_trans)</td><td class="xl28" style="border-top: medium none; border-left: medium none; background-color: rgb(204, 255, 255); width: 132px;"><big>B poor</big></td>
@@ -3030,7 +3029,7 @@ option&nbsp; "Disable star autocenter". This option is not stored.</big></p><p a
   <td class="xl35" style="border-top: medium none; border-left: medium none; background-color: rgb(204, 0, 0); width: 338px;"><big>SI accurate</big></td>
  </tr></tbody></table><br><div style="text-align: left;"><div style="text-align: left;"><p><big>&nbsp;If you&nbsp; use the local V50 star database for frames taken with&nbsp; UBVRI filters the program does the the following:</big></p>
 <p><big>1) Measure initial magnitude of the stars in the UBVRI frames
-against the V50 (or any other local star database).&nbsp;Only for the V
+against the V50 (or any other local star database).&nbsp;Only for the B and V
 filter and V50 used the stars will have very correct initial magnitude,
 the others will have an temporary offset. The initial magnitudes of all
 stars are reported in the photometry TAB.<br>

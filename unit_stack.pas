@@ -3658,7 +3658,7 @@ begin
 
   fov_rad:=head.height*abs(head.cdelt2)*pi/180; //radians. cdelt2 can be negative for other solvers
 
-  if gaia_magn_limit<head.magn_limit+1.0-0.1 then sep:=999 //update required based on magnitude
+  if ((gaia_magn_limit<head.magn_limit+1.0-0.1) or (online_database_outdated)) then sep:=999 //update required based on magnitude. ESA archive 2026-12, or an other source selected
   else
   ang_sep(head.ra0,head.dec0,gaia_ra,gaia_dec,sep);//update required based on position
 
@@ -3666,8 +3666,8 @@ begin
   begin
   if read_stars_online(head.ra0,head.dec0,(pi/180)*min(180,max(head.height,head.width)*abs(head.cdelt2)), head.magn_limit+1.0 {max_magnitude, one magnitude extra})= false then
   begin
-     memo2_message('Error. failure accessing Vizier for Gaia star database!');
-     Clipboard.AsText:='Error. failure accessing Vizier for Gaia star database!';
+     memo2_message('Error. failure accessing the online Gaia star database!');
+     Clipboard.AsText:='Error. failure accessing the online Gaia star database!';
      Screen.Cursor:=crDefault;
      exit;
     end;
@@ -8135,6 +8135,8 @@ begin
         else
         if head.passband_database='B' then database_col:=filter_B //blue icon
         else
+        if head.passband_database='U' then database_col:=filter_U //ultra violet icon
+        else
         if head.passband_database='I' then database_col:=filter_I //dark red icon
         else
         if ((head.passband_database='SI') or (head.passband_database='IP')) then database_col:=filter_SI //SDSS-i red/infrared
@@ -8370,7 +8372,7 @@ begin
 
   progress_indicator(-100,'');{back to normal}
   memo2_message('Measurements completed.');
-  if ((copy(name_database,1,1)='v') and (database_version<>2)) then memo2_message('█████ UPDATE AVAILABLE FOR V50 LOCAL DATABASE CONTAINING BOTH JOHNSON V and B values! DOWNLOAD FROM www.hnsky.org AND INSTALL █████');
+  {P database 2026-12. Update message for the V50 removed. The B of the V50 is no longer used}
 end;
 
 
