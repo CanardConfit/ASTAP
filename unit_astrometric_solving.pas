@@ -1,5 +1,5 @@
 unit unit_astrometric_solving;
-{Copyright (C) 2017-2026 by Han Kleijn, www.hnsky.org
+{Copyright (C) 2017-2027 by Han Kleijn, www.hnsky.org
 email: han.k.. at...hnsky.org
 
 This Source Code Form is subject to the terms of the Mozilla Public
@@ -1171,7 +1171,7 @@ begin
   if ((solve_show_log) and (no_log_in_search=false)) then {global variable set in find stars. Only with one thread}
     memo2_message('Search '+ inttostr(pos.count) + ', [' + IntToStr(pos.x) + ',' + IntToStr(pos.y) + '],' + #9 + 'position: ' +
                  #9 + prepare_ra(pos.ra, ': ') + #9 + prepare_dec(pos.dec, '° ') +
-                 #9 + ' Down to magn ' + floattostrF(mag2 / 10, ffFixed, 0, 1) +
+                 #9 + ' Down to magn ' + floattostrF(mag2 {Magnitude scale 2026-12-31}, ffFixed, 0, 1) +
                  #9 + ' ' + IntToStr(length(starlist1[0])) + ' database stars' +
                  #9 + ' ' + IntToStr(length(quad_star_distances1[0])) + ' database quads to compare.');
 
@@ -1586,13 +1586,14 @@ begin
   end
   else
   begin
+    if errorlevel = 32 then errorlevel := 0;{Old databases removed 2026-12-31. Clear the error of a previous database selection, else the processing of a list could stop}
     memo2_message('Using star database ' + uppercase(name_database));
 
     if ((fov_org > 30) and (database_type <> 001)) then
       warning_str := warning_str + 'Very large FOV, use W08 database! '
     else
     if ((fov_org > 6) and (database_type = 1476)) then
-      warning_str := warning_str + 'Large FOV, use G05 (or V05) database! ';
+      warning_str := warning_str + 'Large FOV, use G05 database! ' {Old databases removed 2026-12-31};
 
     if warning_str <> '' then memo2_message(warning_str);
     popup_warningG05 := #10 + warning_str;
@@ -1607,7 +1608,7 @@ begin
     max_fov := 180;
 
   val(copy(name_database, 2, 2), database_density, err);
-  if ((err <> 0) or (database_density = 17) or (database_density = 18)) then  //old databases V17, G17, G18, H17, H18
+  if err <> 0 then  //no number in the name. Old databases removed 2026-12-31, V17, G17, G18, H17, H18
     database_density := 9999
   else
     database_density := database_density * 100;
@@ -1987,7 +1988,7 @@ begin
     else
       mount_info_str := '';{no mount info}
 
-    memo2_message('Solution found: ' + prepare_ra8(hd.ra0, ': ') + #9 + prepare_dec2(hd.dec0, '° ') + #9 + solved_in + #9 + ' Δ was ' + offset_found + #9 +  mount_info_str + ' Used stars down to magnitude: ' + floattostrF(mag2 / 10, ffFixed, 0, 1));
+    memo2_message('Solution found: ' + prepare_ra8(hd.ra0, ': ') + #9 + prepare_dec2(hd.dec0, '° ') + #9 + solved_in + #9 + ' Δ was ' + offset_found + #9 +  mount_info_str + ' Used stars down to magnitude: ' + floattostrF(mag2 {Magnitude scale 2026-12-31}, ffFixed, 0, 1));
     mainform1.Caption := ('Solution found:    ' +  prepare_ra(hd.ra0, ': ') + '     ' + prepare_dec(hd.dec0, '° '));
     Result := True;
 

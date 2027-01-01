@@ -87,7 +87,7 @@ uses
   IniFiles;{for saving and loading settings}
 
 const
-  astap_version='2026.12.21';  //  astap_version := {$I %DATE%} + ' ' + {$I %TIME%};
+  astap_version='2027.01.01';  //  astap_version := {$I %DATE%} + ' ' + {$I %TIME%};
 type
   tshapes = record //a shape and it positions
               shape : Tshape;
@@ -13078,7 +13078,7 @@ const
 
   result:=false;
   Screen.Cursor:=crHourglass;{$IfDef Darwin}{$else}application.processmessages;{$endif}// Show hourglass cursor, processmessages is for Linux. Note in MacOS processmessages disturbs events keypress for lv_left, lv_right key
-  magn_limit_database:=10*21;//magn, Online Gaia via Vizier
+  magn_limit_database:=21;//Magnitude scale 2026-12-31, was 10*21. Magn, Online Gaia via Vizier
   setlength(img_temp3,1,headx.height,headx.width);{set size of image array}
   for fitsY:=0 to headx.height-1 do
     for fitsX:=0 to headx.width-1  do
@@ -13141,8 +13141,8 @@ const
               if ((j>=0) and (i>=0) and (j<headx.height) and (i<headx.width) and (sqr(m)+sqr(n)<=sqr_radius)) then
               img_sa[0,j,i]:=+1;{mark as star area}
             end;
-           measured_magn:=round(10*(headx.MZERO - ln(flux)*2.5/ln(10)));{magnitude x 10}
-           if measured_magn<magn_limit_database-10 then {bright enough to be in the database}
+           measured_magn:=headx.MZERO - ln(flux)*2.5/ln(10);{Magnitude scale 2026-12-31, was magnitude x 10}
+           if measured_magn<magn_limit_database-1 {Magnitude scale 2026-12-31, was 10} then {bright enough to be in the database}
            begin
              magn_database:=default;{1000}
              for i:=-search_radius to search_radius do  //search for database star within circle with a diameter of 5 pixels
@@ -13171,8 +13171,8 @@ const
              end;
 
 
-             delta_magn:=measured_magn - magn_database; {delta magnitude time 10}
-             if  delta_magn<-10 then {unknown star, 1 magnitude brighter then database}
+             delta_magn:=measured_magn - magn_database; {delta magnitude. Magnitude scale 2026-12-31}
+             if  delta_magn<-1 then {unknown star, 1 magnitude brighter then database}
              begin {mark}
 
                //test for galaxy
@@ -13187,7 +13187,7 @@ const
                end
                else
                begin
-                 messg:=' \u0394'+inttostr(round(delta_magn)); //star but wrong magnitude.  Pack Δ as in ascii as escape unicode. So \uAAAA where AAAA is hexdec unicode character
+                 messg:=' \u0394'+inttostr(round(delta_magn*10)); //Magnitude scale 2026-12-31, the text is still in 0.1 magnitude. Star but wrong magnitude.  Pack Δ as in ascii as escape unicode. So \uAAAA where AAAA is hexdec unicode character
                end;
                sizebox:=round(5*hfd1); //for rectangle annotation
 

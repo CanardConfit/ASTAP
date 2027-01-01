@@ -1,5 +1,5 @@
 unit unit_threaded_stacking_mean_and_variance;
-{Copyright (C) 2017-2026 by Han Kleijn, www.hnsky.org
+{Copyright (C) 2017-2027 by Han Kleijn, www.hnsky.org
 email: han.k.. at...hnsky.org
 
 This Source Code Form is subject to the terms of the Mozilla Public

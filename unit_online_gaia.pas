@@ -29,6 +29,7 @@ var
   gaia_ra: double=0;
   gaia_dec: double=0;
   gaia_magn_limit : double=0;
+  reported_star_code : double=0; //DR4 selection 2026-12-31. Code of the star reported by report_one_star_magnitudes. Zero if suited for photometry
   online_gaia_release : integer=3; //DR4 transformation 2026-12. Gaia release of the stars in online_database, 3 or 4
 
 implementation
@@ -339,6 +340,7 @@ begin
     ang_sep(ra,dec,online_database[0,j],online_database[1,j],sep);
     if sep<5*pi/(180*60*60) then //within 5 arcsec
     begin
+      reported_star_code:=online_database[7,j];{DR4 selection 2026-12-31}
       b:=transform_gaia('B',online_database[2,j]{G},online_database[3,j]{BP},online_database[4,j]{RP},online_gaia_release);//BVR Johnson-Cousins
       v:=transform_gaia('V',online_database[2,j]{G},online_database[3,j]{BP},online_database[4,j]{RP},online_gaia_release);
       r:=transform_gaia('R',online_database[2,j]{G},online_database[3,j]{BP},online_database[4,j]{RP},online_gaia_release);
@@ -584,16 +586,85 @@ begin
 end;
 
 
+function flux_excess_corrected(excess,bp_rp: double): double;{DR4 selection 2026-12-31. The corrected flux excess C* for Gaia DR4. Input is (BP flux + RP flux)/G flux and BP-RP}
+{The same as in the program Gaia_DR4_to_1476. The DR3 polynomial of Riello et al. 2021 with the measured offset for DR4. So for DR4 only}
+const
+  OFFSET_X : array[0..8] of double = (-0.25,0.25,0.75,1.25,1.75,2.25,2.75,3.5,4.5);{BP-RP}
+  OFFSET_Y : array[0..8] of double = (0.081,0.079,0.093,0.107,0.131,0.153,0.171,0.192,0.212);{median C* of DR4 with the DR3 polynomial}
+var
+  f,offset : double;
+  i        : integer;
+begin
+  if bp_rp<0.5 then f:=1.154360+bp_rp*(0.033772+bp_rp*0.032277)
+  else
+  if bp_rp<4.0 then f:=1.162004+bp_rp*(0.011464+bp_rp*(0.049255-bp_rp*0.005879))
+  else
+  f:=1.057572+0.140537*bp_rp;
+
+  if bp_rp<=OFFSET_X[0] then offset:=OFFSET_Y[0]
+  else
+  if bp_rp>=OFFSET_X[high(OFFSET_X)] then offset:=OFFSET_Y[high(OFFSET_Y)]
+  else
+  begin
+    i:=0;
+    while bp_rp>OFFSET_X[i+1] do inc(i);{find the interval. Stops always since bp_rp is smaller than the last value}
+    offset:=OFFSET_Y[i]+(OFFSET_Y[i+1]-OFFSET_Y[i])*(bp_rp-OFFSET_X[i])/(OFFSET_X[i+1]-OFFSET_X[i]);
+  end;
+  result:=excess-f-offset;
+end;
+
+
+function photometry_code_DR4(magG : double; var magBP,magRP: double; excess: double; bp_flagged,rp_flagged,variable_star,unreliable_g: boolean): integer;{DR4 selection 2026-12-31. Zero if the star is suited for photometry, else a PHOT_ code}
+{The same rules and the same order as in the program Gaia_DR4_to_1476 for the P databases. Not included are the rules for close pairs and hidden stars, so no code PHOT_MERGED}
+{magBP and magRP are set at zero if they should not be used. excess is (BP flux + RP flux)/G flux, zero if not available}
+const
+  BP_MAX_BRIGHTER = 1.0; {BP more than this brighter than G is impossible}
+  RP_MAX_BRIGHTER = 2.5; {RP more than this brighter than G is impossible}
+var
+  flagged,blend : boolean;
+begin
+  if magG=0 then begin result:=PHOT_UNRELIABLE_G; exit; end;{no G}
+
+  if ((magBP<>0) and (magBP<magG-BP_MAX_BRIGHTER)) then magBP:=0;{ignore impossible values}
+  if ((magRP<>0) and (magRP<magG-RP_MAX_BRIGHTER)) then magRP:=0;
+
+  flagged:=((bp_flagged) or (rp_flagged));{flagged by DPAC}
+
+  blend:=false;
+  if ((flagged=false) and (magBP<>0) and (magRP<>0) and (excess>0)) then
+    blend:=abs(flux_excess_corrected(excess,magBP-magRP))>max(0.05,3*(0.0059898+8.817481E-12*power(max(0.0,magG),7.618399)));{3 sigma, Riello et al. 2021, equation 18}
+
+  if unreliable_g then result:=PHOT_UNRELIABLE_G
+  else
+  if magBP=0 then result:=PHOT_NO_BP
+  else
+  if ((flagged) or (blend)) then result:=PHOT_BP_REJECTED
+  else
+  if variable_star then result:=PHOT_VARIABLE
+  else
+  result:=0;
+
+  if ((flagged) and (magBP<>0) and (magRP<>0)) then {do not use the flagged values. The annotation will use G+0.5}
+  begin
+    magBP:=0;
+    magRP:=0;
+  end;
+end;
+
+
 function read_stars_esa(ra,dec,radius,box_width,box_height,magli: double; magn_column: string; max_rows,release: integer; out stars: Tstar_list; out nr_unsuited: integer): boolean;//Read stars from the ESA Gaia archive
 {ra,dec,radius,box_width,box_height in radians. If box_width is not zero then stars outside the box are ignored}
 {magn_column: the column for the magnitude limit and for the sorting, phot_bp_mean_mag or phot_g_mean_mag}
 {release: 3 or 4 for Gaia DR3 or DR4}
-{stars[0..7,..]: ra, dec [radians] at the date of the image, G, BP, RP, BP, source identifier, code. The magnitudes are zero if not available. Code is zero or PHOT_VARIABLE or PHOT_UNRELIABLE_G}
+{stars[0..7,..]: ra, dec [radians] at the date of the image, G, BP, RP, BP, source identifier, code. The magnitudes are zero if not available. Code is zero if the star is suited for photometry, else a PHOT_ code. Stars with a code are kept for the annotation}
 var
   csv,query,mag_lim,flag  : string;
   slist  : TStringList;
   fields : Tcsv_fields;
-  i,j,nr,count,err,c_id,c_ra,c_dec,c_pmra,c_pmdec,c_epoch,c_g,c_bp,c_rp,c_var,c_unreliable : integer;
+  i,j,nr,count,err,c_id,c_ra,c_dec,c_pmra,c_pmdec,c_epoch,c_g,c_bp,c_rp,c_var,c_unreliable,
+  c_g_flux,c_bp_flux,c_rp_flux,c_bp_n,c_rp_n : integer; {DR4 selection 2026-12-31}
+  excess : double;
+  variable_star,unreliable_g : boolean;
   ra2,dec2,epoch,dt,delta_ra : double;
   source_id: Int64; // for large numbers like 1729381947673099648
   source_d : Double absolute source_id;
@@ -607,6 +678,17 @@ var
       val(fields[column],result,err2);
       if err2<>0 then result:=0;
     end;
+
+    function field_is_null(column: integer): boolean;{DR4 selection 2026-12-31. True if the column is there but without a number}
+    var
+      err2  : integer;
+      dummy : double;
+    begin
+      result:=false;
+      if ((column<0) or (column>=nr)) then exit;
+      val(fields[column],dummy,err2);
+      result:=err2<>0;
+    end;
 begin
   result:=false;
   stars:=nil;
@@ -615,7 +697,7 @@ begin
 
   str(magli:0:2,mag_lim);
   query:='SELECT TOP '+inttostr(max_rows)+' source_id,ra,dec,pmra,pmdec,ref_epoch,phot_g_mean_mag,phot_bp_mean_mag,phot_rp_mean_mag,phot_variable_flag';
-  if release=4 then query:=query+',unreliable_g_photometry';{not in DR3}
+  if release=4 then query:=query+',unreliable_g_photometry,phot_g_mean_flux,phot_bp_mean_flux,phot_rp_mean_flux,phot_bp_n_obs,phot_rp_n_obs';{unreliable_g_photometry is not in DR3. DR4 selection 2026-12-31, flux and n_obs added}
   query:=query+' FROM gaiadr'+inttostr(release)+'.gaia_source WHERE '+esa_circle(ra,dec,radius)+' AND '+magn_column+'<'+mag_lim+' ORDER BY '+magn_column;
 
   if esa_query(query,csv)=false then exit;
@@ -627,6 +709,7 @@ begin
 
     {find the columns by name}
     c_id:=-1; c_ra:=-1; c_dec:=-1; c_pmra:=-1; c_pmdec:=-1; c_epoch:=-1; c_g:=-1; c_bp:=-1; c_rp:=-1; c_var:=-1; c_unreliable:=-1;
+    c_g_flux:=-1; c_bp_flux:=-1; c_rp_flux:=-1; c_bp_n:=-1; c_rp_n:=-1;{DR4 selection 2026-12-31}
     split_csv(lowercase(slist[0]),fields,nr);
     for j:=0 to nr-1 do
     begin
@@ -650,7 +733,17 @@ begin
       else
       if fields[j]='phot_variable_flag' then c_var:=j
       else
-      if fields[j]='unreliable_g_photometry' then c_unreliable:=j;
+      if fields[j]='unreliable_g_photometry' then c_unreliable:=j
+      else {DR4 selection 2026-12-31}
+      if fields[j]='phot_g_mean_flux' then c_g_flux:=j
+      else
+      if fields[j]='phot_bp_mean_flux' then c_bp_flux:=j
+      else
+      if fields[j]='phot_rp_mean_flux' then c_rp_flux:=j
+      else
+      if fields[j]='phot_bp_n_obs' then c_bp_n:=j
+      else
+      if fields[j]='phot_rp_n_obs' then c_rp_n:=j;
     end;
     if ((c_id<0) or (c_ra<0) or (c_dec<0) or (c_g<0) or (c_bp<0) or (c_rp<0)) then
     begin
@@ -691,18 +784,32 @@ begin
           stars[2,count]:=field_value(c_g);
           stars[3,count]:=field_value(c_bp);
           stars[4,count]:=field_value(c_rp);
-          stars[5,count]:=stars[3,count];{default the BP magnitude}
           val(fields[c_id],source_id,err);
           stars[6,count]:=source_d;{integer stored as double}
 
-          {the same rule as for the P databases, a star with a code is not used for photometry}
-          stars[7,count]:=0;
-          if ((c_var>=0) and (c_var<nr) and (uppercase(fields[c_var])='VARIABLE')) then stars[7,count]:=PHOT_VARIABLE;
-          if ((c_unreliable>=0) and (c_unreliable<nr)) then
+          {DR4 selection 2026-12-31. A star with a code is not used for photometry}
+          variable_star:=((c_var>=0) and (c_var<nr) and (uppercase(fields[c_var])='VARIABLE'));
+          if release=4 then
           begin
-            flag:=lowercase(fields[c_unreliable]);
-            if ((flag='true') or (flag='t') or (flag='1')) then stars[7,count]:=PHOT_UNRELIABLE_G;
+            unreliable_g:=false;
+            if ((c_unreliable>=0) and (c_unreliable<nr)) then
+            begin
+              flag:=lowercase(fields[c_unreliable]);
+              unreliable_g:=((flag='true') or (flag='t') or (flag='1'));
+            end;
+            excess:=0;{not available. DR4 does not contain phot_bp_rp_excess_factor, so calculate it}
+            if ((field_value(c_g_flux)>0) and (field_value(c_bp_flux)>0) and (field_value(c_rp_flux)>0)) then
+              excess:=(field_value(c_bp_flux)+field_value(c_rp_flux))/field_value(c_g_flux);
+            {phot_bp_n_obs and phot_rp_n_obs are null if the photometry is flagged by DPAC as unreliable. Zero is no photometry}
+            stars[7,count]:=photometry_code_DR4(stars[2,count],{var} stars[3,count],stars[4,count],excess,field_is_null(c_bp_n),field_is_null(c_rp_n),variable_star,unreliable_g);
+          end
+          else
+          begin {Gaia DR3}
+            stars[7,count]:=0;
+            if variable_star then stars[7,count]:=PHOT_VARIABLE;
           end;
+          stars[5,count]:=stars[3,count];{default the BP magnitude}
+
           if stars[7,count]<>0 then inc(nr_unsuited);
           inc(count);
         end;
@@ -727,6 +834,7 @@ var
   stars  : Tstar_list;
   radius,half_diagonal,epoch : double;
   nr_unsuited : integer;
+  magn_column : string; {DR4 selection 2026-12-31}
 begin
   result:=false;
   esc_pressed:=false;
@@ -739,7 +847,9 @@ begin
   if search_field*180/pi>=3.5 then
     memo2_message('Warning, for this large FOV the star retrieval from the ESA archive will likely fail or be incomplete!!!');
 
-  if read_stars_esa(telescope_ra,telescope_dec,radius,0,0 {no box},magli,'phot_bp_mean_mag',200000,release,{out} stars,nr_unsuited)=false then exit; {keep the old stars. The error is already reported}
+  if release=4 then magn_column:='phot_g_mean_mag' {DR4 selection 2026-12-31. Limit on G, so also the stars without BP are received. They are required for the annotation of unknown stars}
+  else magn_column:='phot_bp_mean_mag';
+  if read_stars_esa(telescope_ra,telescope_dec,radius,0,0 {no box},magli,magn_column,200000,release,{out} stars,nr_unsuited)=false then exit; {keep the old stars. The error is already reported}
 
   online_database:=stars;
   online_gaia_release:=release;
@@ -750,7 +860,7 @@ begin
   database_passband_active:=''; //new stars, so the procedure convert_magnitudes should convert the magnitudes again.
   online_passband:='';
 
-  memo2_message(inttostr(length(stars[0]))+' stars downloaded. '+inttostr(nr_unsuited)+' of these are variable or have unreliable photometry and will not be used for photometric calibration.');
+  memo2_message(inttostr(length(stars[0]))+' stars downloaded. '+inttostr(nr_unsuited)+' of these are variable, a blend or have unreliable photometry and will not be used for photometric calibration.');
   epoch:=image_epoch;
   if epoch<>0 then memo2_message('Star positions corrected for proper motion to the image epoch '+floattostrF(epoch,ffFixed,0,2));
   result:=true;

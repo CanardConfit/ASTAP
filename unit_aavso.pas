@@ -2542,7 +2542,7 @@ begin
 
            if pos('On',stackmenu1.reference_database1.text)=0 then //local database
              if uppercase(copy(stackmenu1.reference_database1.text,1,1))='P' then magn_type:='transformed' else {DR4 transformation 2026-12}
-             if pos('v',name_database)>0 then magn_type:='Local V.'{P database 2026-12} else magn_type:='using BM magnitude.'
+             magn_type:='using BP magnitude.' {Old databases removed 2026-12-31, V50}
            else  //online database
              magn_type:='transformed';
 
